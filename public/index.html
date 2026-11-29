@@ -412,6 +412,7 @@
     wanIps: { unicom: '', telecom: '' },
     lastIpSync: 0,
     prevBytes: new Map(),
+    prevMhBytes: new Map(),
     prevTime: 0,
     validInterfaces: null,
     rosTotal: { rx: 0, tx: 0 },
@@ -595,8 +596,8 @@
 
   function getDominantLanColor(lanId) {
     const d = getIspDist(lanId);
-    if (d.telecom >= d.unicom && d.telecom >= d.mihomo && d.telecom > 0) return '#10b981';
     if (d.mihomo >= d.unicom && d.mihomo >= d.telecom && d.mihomo > 0) return '#a855f7';
+    if (d.telecom >= d.unicom && d.telecom >= d.mihomo && d.telecom > 0) return '#10b981';
     return '#00d4ff';
   }
 
@@ -844,7 +845,7 @@
     const tName = cleanExitName(state.config.ifTelecom);
     state.flows = [
       { src: '10.10.10.35:54312', dst: '47.104.22.10:443', proto: 'tcp', isp: 'unicom', ispLabel: uName, natIp: '221.x.x.x', lanId: 'lan_home', rx: uRx * 0.5, tx: uTx * 0.4 },
-      { src: '10.10.10.34:49811', dst: '104.21.48.9:443', proto: 'tcp', isp: 'mihomo', ispLabel: `Mihomo → ${uName}`, natIp: '221.x.x.x', lanId: 'lan_home', rx: mRx * 0.8, tx: mTx * 0.7 },
+      { src: '10.10.10.34:49811', dst: 'youtube.com:443', proto: 'tcp', isp: 'mihomo', ispLabel: `Mihomo → ${uName}`, natIp: '', lanId: 'lan_home', rx: mRx * 0.8, tx: mTx * 0.7 },
       { src: '10.10.10.38:61204', dst: '116.211.167.2:443', proto: 'udp', isp: 'telecom', ispLabel: tName, natIp: '100.64.x.x', lanId: 'lan_home', rx: tRx * 0.7, tx: tTx * 0.6 },
       { src: '10.10.10.5:51413',  dst: '183.192.41.8:51820', proto: 'udp', isp: 'unicom', ispLabel: uName, natIp: '221.x.x.x', lanId: 'lan_mgmt', rx: uRx * 0.2, tx: uTx * 0.4 }
     ];
@@ -862,12 +863,27 @@
     if (ip.startsWith('172.16.100.')) return 'lan_wg';
     if (ip.startsWith('10.10.10.')) {
       const o = Number(ip.split('.')[3]);
-      if (o >= 1 && o <= 30) return 'lan_mgmt';
+      // 排除 RouterOS (.2) 和 Mihomo (.3)，避免 Mihomo 代理流量错算给 Server
+      if (o >= 1 && o <= 30 && o !== 2 && o !== 3) return 'lan_mgmt';
       if (o >= 33 && o <= 62) return 'lan_home';
       if (o >= 65 && o <= 94) return 'lan_guest';
       if (o >= 129 && o <= 190) return 'lan_iot';
     }
     return '';
+  }
+
+  async function fetchJsonFast(url, ms = 1200) {
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) return null;
+      return await r.json();
+    } catch (_) {
+      return null;
+    } finally {
+      clearTimeout(tid);
+    }
   }
 
   async function pollLive() {
@@ -890,18 +906,15 @@
 
       if (!state.lastIpSync || now - state.lastIpSync > 30000) {
         state.lastIpSync = now;
-        try {
-          const ipRes = await fetch(`${cfg.rosUrl}/rest/ip/address`);
-          if (ipRes.ok) {
-            const addrs = await ipRes.json();
-            (Array.isArray(addrs) ? addrs : [addrs]).forEach(a => {
-              if (a.disabled === 'true' || a.invalid === 'true') return;
-              const ip = (a.address || '').split('/')[0];
-              if (a.interface === cfg.ifUnicom) state.wanIps.unicom = ip;
-              if (a.interface === cfg.ifTelecom) state.wanIps.telecom = ip;
-            });
-          }
-        } catch (_) {}
+        const addrs = await fetchJsonFast(`${cfg.rosUrl}/rest/ip/address`);
+        if (addrs) {
+          (Array.isArray(addrs) ? addrs : [addrs]).forEach(a => {
+            if (a.disabled === 'true' || a.invalid === 'true') return;
+            const ip = (a.address || '').split('/')[0];
+            if (a.interface === cfg.ifUnicom) state.wanIps.unicom = ip;
+            if (a.interface === cfg.ifTelecom) state.wanIps.telecom = ip;
+          });
+        }
       }
 
       const trafficMap = {};
@@ -919,7 +932,7 @@
         };
       });
 
-      let mihomoRx = 0, mihomoTx = 0;
+      let rosMihomoRx = 0, rosMihomoTx = 0;
       const lanSum = {
         lan_mgmt: {rx:0,tx:0}, lan_home: {rx:0,tx:0}, lan_guest: {rx:0,tx:0}, lan_iot: {rx:0,tx:0}, lan_wg: {rx:0,tx:0}
       };
@@ -930,10 +943,66 @@
         lan_iot: {unicom:0,telecom:0,mihomo:0},
         lan_wg: {unicom:0,telecom:0,mihomo:0}
       };
-      const liveFlows = [];
+      const rosFlows = [];
       const uLabel = cleanExitName(cfg.ifUnicom);
       const tLabel = cleanExitName(cfg.ifTelecom);
 
+      // 1. 尝试直连 Mihomo /connections 获取真实客户端源 IP 与域名速率
+      let mhTotalRx = 0, mhTotalTx = 0, mhHasData = false;
+      const mhFlows = [];
+      const mhLanRx = { lan_mgmt:0, lan_home:0, lan_guest:0, lan_iot:0, lan_wg:0 };
+      const mhLanTx = { lan_mgmt:0, lan_home:0, lan_guest:0, lan_iot:0, lan_wg:0 };
+
+      const mhData = await fetchJsonFast('/mihomo-api/connections', 900);
+      if (mhData && Array.isArray(mhData.connections)) {
+        mhHasData = true;
+        const nextMh = new Map();
+        mhData.connections.forEach(mc => {
+          const id = mc.id;
+          const down = Number(mc.download || 0);
+          const up = Number(mc.upload || 0);
+          nextMh.set(id, { d: down, u: up });
+          const prev = state.prevMhBytes.get(id);
+          const rx = (prev && down >= prev.d) ? ((down - prev.d) * 8) / dtSec : 0;
+          const tx = (prev && up >= prev.u) ? ((up - prev.u) * 8) / dtSec : 0;
+
+          const chains = mc.chains || [];
+          const isDirect = chains.some(ch => /^direct$/i.test(ch) || ch === '直连');
+          if (isDirect) return;
+
+          mhTotalRx += rx;
+          mhTotalTx += tx;
+
+          const srcIp = (mc.metadata && mc.metadata.sourceIP) || '';
+          const lanId = classifyLan(srcIp);
+          if (lanId) {
+            mhLanRx[lanId] += rx;
+            mhLanTx[lanId] += tx;
+            nextLanIsp[lanId].mihomo += (rx + tx);
+          }
+
+          if (rx + tx > 1000) {
+            const host = (mc.metadata && (mc.metadata.host || mc.metadata.destinationIP)) || '';
+            const dport = (mc.metadata && mc.metadata.destinationPort) || '';
+            const sport = (mc.metadata && mc.metadata.sourcePort) || '';
+            const node = chains[chains.length - 1] || 'Proxy';
+            mhFlows.push({
+              src: sport ? `${srcIp}:${sport}` : srcIp,
+              dst: dport ? `${host}:${dport}` : host,
+              proto: (mc.metadata && mc.metadata.network) || 'tcp',
+              isp: 'mihomo',
+              ispLabel: `Mihomo (${node})`,
+              natIp: '',
+              lanId,
+              rx,
+              tx
+            });
+          }
+        });
+        state.prevMhBytes = nextMh;
+      }
+
+      // 2. 拉取 RouterOS 连接跟踪表
       const cRes = await fetch(`${cfg.rosUrl}/rest/ip/firewall/connection`);
       if (cRes.ok) {
         const rawConns = await cRes.json();
@@ -972,13 +1041,17 @@
 
           const viaUnicom = state.wanIps.unicom && (replyDstIp === state.wanIps.unicom || dstIp === state.wanIps.unicom);
           const viaTelecom = state.wanIps.telecom && (replyDstIp === state.wanIps.telecom || dstIp === state.wanIps.telecom);
+          // 没有走 WAN NAT（reply-dst-address 仍为内网源 IP）的出站连接，即为 Mangle Bypass 发往 Mihomo 的流量
+          const unNattedBypass = srcLoc && !dstLoc && replyDstIp === srcIp && srcIp !== '10.10.10.3' && (c['seen-reply'] === 'true' || rx + tx > 0);
 
-          if (srcIp === '10.10.10.3' || /bypass|mihomo|proxy/i.test(mark)) {
+          if (srcIp === '10.10.10.3' || /bypass|mihomo|proxy/i.test(mark) || unNattedBypass) {
             isp = 'mihomo';
             ispLabel = viaUnicom ? `Mihomo → ${uLabel}` : (viaTelecom ? `Mihomo → ${tLabel}` : 'Mihomo');
             natIp = viaUnicom ? state.wanIps.unicom : (viaTelecom ? state.wanIps.telecom : '');
-            mihomoRx += rx;
-            mihomoTx += tx;
+            if (srcIp === '10.10.10.3' || /bypass|mihomo|proxy/i.test(mark)) {
+              rosMihomoRx += rx;
+              rosMihomoTx += tx;
+            }
           } else if (viaUnicom || /unicom|lt/i.test(mark)) {
             isp = 'unicom';
             ispLabel = uLabel;
@@ -999,8 +1072,8 @@
             }
           }
 
-          if (rx + tx > 1000) {
-            liveFlows.push({
+          if (rx + tx > 1000 && !(mhHasData && isp === 'mihomo' && mhFlows.length > 0)) {
+            rosFlows.push({
               src: c['src-address'],
               dst: c['dst-address'],
               proto: c.protocol || 'tcp',
@@ -1016,7 +1089,18 @@
         state.prevBytes = nextBytes;
       }
 
-      state.flows = liveFlows.sort((a, b) => (b.rx + b.tx) - (a.rx + a.tx));
+      // 若 Mihomo API 有流量数据，补充到对应网段并防止未统计到 Bypass 回包时数值偏低
+      if (mhHasData) {
+        Object.keys(lanSum).forEach(k => {
+          lanSum[k].rx = Math.max(lanSum[k].rx, mhLanRx[k]);
+          lanSum[k].tx = Math.max(lanSum[k].tx, mhLanTx[k]);
+        });
+      }
+
+      const finalMhRx = mhHasData ? Math.max(mhTotalRx, rosMihomoRx) : rosMihomoRx;
+      const finalMhTx = mhHasData ? Math.max(mhTotalTx, rosMihomoTx) : rosMihomoTx;
+
+      state.flows = [...mhFlows, ...rosFlows].sort((a, b) => (b.rx + b.tx) - (a.rx + a.tx));
       state.lanIsp = nextLanIsp;
 
       const u = trafficMap[cfg.ifUnicom] || { rx: 0, tx: 0 };
@@ -1024,13 +1108,14 @@
 
       pushRate('ex_unicom', u.rx, u.tx);
       pushRate('ex_telecom', t.rx, t.tx);
-      pushRate('ex_mihomo', mihomoRx, mihomoTx);
+      pushRate('ex_mihomo', finalMhRx, finalMhTx);
 
       state.rosTotal = { rx: u.rx + t.rx, tx: u.tx + t.tx };
       Object.keys(lanSum).forEach(k => pushRate(k, lanSum[k].rx, lanSum[k].tx));
 
       document.getElementById('statusDot').className = 'dot';
-      document.getElementById('statusText').textContent = `Connected · ${state.validInterfaces.map(cleanExitName).join(' / ')}`;
+      document.getElementById('statusText').textContent =
+        `Connected · ${state.validInterfaces.map(cleanExitName).join(' / ')}${mhHasData ? ' / Mihomo' : ''}`;
       refreshUI();
     } catch (err) {
       document.getElementById('statusDot').className = 'dot warn';
