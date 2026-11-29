@@ -19,7 +19,7 @@
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
-    background: radial-gradient(circle at 38% 50%, #0f1b30 0%, var(--bg) 72%);
+    background: radial-gradient(circle at 50% 35%, #0f1b30 0%, var(--bg) 72%);
     color: var(--text);
     height: 100vh;
     overflow: hidden;
@@ -35,8 +35,8 @@
 
   .topbar {
     position: fixed;
-    top: 16px; left: 20px; right: 20px;
-    height: 54px;
+    top: 14px; left: 20px; right: 20px;
+    height: 52px;
     background: var(--panel);
     backdrop-filter: blur(16px);
     border: 1px solid var(--border);
@@ -44,7 +44,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    padding: 0 20px;
+    padding: 0 18px;
     z-index: 20;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
   }
@@ -86,7 +86,13 @@
   .btn:hover { background: rgba(59, 130, 246, 0.28); }
   .btn.active { background: rgba(0, 212, 255, 0.2); color: var(--cyan); border-color: rgba(0, 212, 255, 0.5); }
 
-  .stage { position: fixed; inset: 0; z-index: 1; }
+  .stage {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    z-index: 1;
+  }
+  body.drawer-open .stage { right: 486px; }
+
   #flowCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
   .card {
@@ -103,40 +109,13 @@
   }
   .card:hover { border-color: rgba(0, 212, 255, 0.55); }
 
-  .lan-card { width: 190px; padding: 11px 14px; }
-  .lan-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
-  .lan-rates {
-    display: flex;
-    justify-content: space-between;
-    font-size: 11.5px;
-    font-variant-numeric: tabular-nums;
-  }
-
-  .ros-card {
-    width: 210px;
-    padding: 18px 18px;
-    border-color: rgba(0, 212, 255, 0.45);
-    background: linear-gradient(150deg, rgba(16, 30, 54, 0.94), rgba(10, 17, 30, 0.94));
-    text-align: center;
-  }
-  .ros-card h2 { font-size: 16px; font-weight: 700; margin-bottom: 14px; }
-  .ros-totals {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    padding-top: 12px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-    font-variant-numeric: tabular-nums;
-  }
-  .ros-totals small { display: block; font-size: 10px; color: var(--muted); margin-bottom: 3px; }
-  .ros-totals strong { font-size: 14px; }
-
-  .egress-card { width: 300px; padding: 14px 16px; }
+  /* 顶部横排 ISP 出口卡 */
+  .egress-card { width: 290px; padding: 13px 16px; }
   .egress-top {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
   .egress-name {
     display: flex;
@@ -158,28 +137,58 @@
     display: flex;
     justify-content: space-between;
     align-items: baseline;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
     font-variant-numeric: tabular-nums;
   }
-  .egress-nums .big { font-size: 17px; font-weight: 700; }
+  .egress-nums .big { font-size: 16.5px; font-weight: 700; }
   .bar-bg {
     height: 4px;
     background: rgba(255, 255, 255, 0.07);
     border-radius: 99px;
     overflow: hidden;
-    margin-bottom: 8px;
+    margin-bottom: 7px;
   }
   .bar-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.35s ease; }
-  .spark { width: 100%; height: 32px; display: block; }
+  .spark { width: 100%; height: 28px; display: block; }
+
+  /* 中央 RouterOS */
+  .ros-card {
+    width: 240px;
+    padding: 14px 18px;
+    border-color: rgba(0, 212, 255, 0.45);
+    background: linear-gradient(150deg, rgba(16, 30, 54, 0.94), rgba(10, 17, 30, 0.94));
+    text-align: center;
+  }
+  .ros-card h2 { font-size: 15px; font-weight: 700; margin-bottom: 10px; }
+  .ros-totals {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    font-variant-numeric: tabular-nums;
+  }
+  .ros-totals small { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .ros-totals strong { font-size: 14px; }
+
+  /* 底部横排网段卡 */
+  .lan-card { width: 185px; padding: 11px 13px; text-align: center; }
+  .lan-title { font-size: 13px; font-weight: 600; margin-bottom: 7px; }
+  .lan-rates {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    font-variant-numeric: tabular-nums;
+  }
 
   .legend {
     position: fixed;
-    left: 20px; bottom: 16px;
+    left: 20px; bottom: 14px;
     background: var(--panel);
     backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     border-radius: 10px;
-    padding: 7px 14px;
+    padding: 6px 14px;
     font-size: 11px;
     color: var(--muted);
     display: flex;
@@ -196,8 +205,8 @@
 
   .drawer {
     position: fixed;
-    top: 82px; right: 20px; bottom: 16px;
-    width: 470px;
+    top: 80px; right: 20px; bottom: 14px;
+    width: 456px;
     max-width: 92vw;
     background: rgba(11, 17, 29, 0.95);
     backdrop-filter: blur(20px);
@@ -205,7 +214,7 @@
     border-radius: 14px;
     padding: 16px;
     z-index: 30;
-    transform: translateX(520px);
+    transform: translateX(500px);
     transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
     display: flex;
     flex-direction: column;
@@ -388,11 +397,11 @@
 <script>
 (() => {
   const LANS = [
-    { id: 'lan_mgmt',  y: 0.14, title: 'Server' },
-    { id: 'lan_home',  y: 0.32, title: 'Home Network' },
-    { id: 'lan_guest', y: 0.50, title: 'Guest Network' },
-    { id: 'lan_iot',   y: 0.68, title: 'IoT Network' },
-    { id: 'lan_wg',    y: 0.86, title: 'WireGuard' }
+    { id: 'lan_mgmt',  x: 0.11, title: 'Server' },
+    { id: 'lan_home',  x: 0.305, title: 'Home Network' },
+    { id: 'lan_guest', x: 0.50, title: 'Guest Network' },
+    { id: 'lan_iot',   x: 0.695, title: 'IoT Network' },
+    { id: 'lan_wg',    x: 0.89, title: 'WireGuard' }
   ];
 
   const cleanExitName = (s) => (s || '').replace(/[-_\s]*pppoe/gi, '').trim() || s;
@@ -422,9 +431,9 @@
 
   function getExits() {
     return [
-      { id: 'ex_unicom',  y: 0.21, title: cleanExitName(state.config.ifUnicom || 'WAN 1'),  color: '#00d4ff' },
-      { id: 'ex_telecom', y: 0.50, title: cleanExitName(state.config.ifTelecom || 'WAN 2'), color: '#10b981' },
-      { id: 'ex_mihomo',  y: 0.79, title: 'Mihomo',                                          color: '#a855f7' }
+      { id: 'ex_unicom',  x: 0.19, title: cleanExitName(state.config.ifUnicom || 'WAN 1'),  color: '#00d4ff' },
+      { id: 'ex_telecom', x: 0.50, title: cleanExitName(state.config.ifTelecom || 'WAN 2'), color: '#10b981' },
+      { id: 'ex_mihomo',  x: 0.81, title: 'Mihomo',                                          color: '#a855f7' }
     ];
   }
 
@@ -442,34 +451,6 @@
 
   function buildUI() {
     cardsLayer.innerHTML = '';
-
-    LANS.forEach(n => {
-      const el = document.createElement('div');
-      el.className = 'card lan-card';
-      el.id = `card_${n.id}`;
-      el.innerHTML = `
-        <div class="lan-title">${n.title}</div>
-        <div class="lan-rates">
-          <span class="c-down" id="rx_${n.id}">↓ 0 bps</span>
-          <span class="c-up" id="tx_${n.id}">↑ 0 bps</span>
-        </div>
-      `;
-      el.addEventListener('click', () => openDrawer(n.id));
-      cardsLayer.appendChild(el);
-    });
-
-    const ros = document.createElement('div');
-    ros.className = 'card ros-card';
-    ros.id = 'card_ros';
-    ros.innerHTML = `
-      <h2>RouterOS</h2>
-      <div class="ros-totals">
-        <div><small>Total RX</small><strong class="c-down" id="rosRx">0 bps</strong></div>
-        <div><small>Total TX</small><strong class="c-up" id="rosTx">0 bps</strong></div>
-      </div>
-    `;
-    ros.addEventListener('click', () => openDrawer('all'));
-    cardsLayer.appendChild(ros);
 
     getExits().forEach(n => {
       const el = document.createElement('div');
@@ -489,10 +470,38 @@
           <span class="big c-up" id="tx_${n.id}">↑ 0 bps</span>
         </div>
         <div class="bar-bg"><div class="bar-fill" id="bar_${n.id}" style="background:${n.color};"></div></div>
-        <canvas class="spark" id="sp_${n.id}" width="268" height="32"></canvas>
+        <canvas class="spark" id="sp_${n.id}" width="258" height="28"></canvas>
       `;
       const fKey = n.id === 'ex_unicom' ? 'unicom' : (n.id === 'ex_telecom' ? 'telecom' : 'mihomo');
       el.addEventListener('click', () => openDrawer(fKey));
+      cardsLayer.appendChild(el);
+    });
+
+    const ros = document.createElement('div');
+    ros.className = 'card ros-card';
+    ros.id = 'card_ros';
+    ros.innerHTML = `
+      <h2>RouterOS</h2>
+      <div class="ros-totals">
+        <div><small>Total RX</small><strong class="c-down" id="rosRx">0 bps</strong></div>
+        <div><small>Total TX</small><strong class="c-up" id="rosTx">0 bps</strong></div>
+      </div>
+    `;
+    ros.addEventListener('click', () => openDrawer('all'));
+    cardsLayer.appendChild(ros);
+
+    LANS.forEach(n => {
+      const el = document.createElement('div');
+      el.className = 'card lan-card';
+      el.id = `card_${n.id}`;
+      el.innerHTML = `
+        <div class="lan-title">${n.title}</div>
+        <div class="lan-rates">
+          <span class="c-down" id="rx_${n.id}">↓ 0 bps</span>
+          <span class="c-up" id="tx_${n.id}">↑ 0 bps</span>
+        </div>
+      `;
+      el.addEventListener('click', () => openDrawer(n.id));
       cardsLayer.appendChild(el);
     });
 
@@ -500,7 +509,7 @@
       <span><i style="background:var(--cyan)"></i>${cleanExitName(state.config.ifUnicom || 'WAN 1')}</span>
       <span><i style="background:var(--green)"></i>${cleanExitName(state.config.ifTelecom || 'WAN 2')}</span>
       <span><i style="background:var(--purple)"></i>Mihomo</span>
-      <span style="border-left:1px solid rgba(255,255,255,0.12);padding-left:12px;">← RX &nbsp;|&nbsp; TX →</span>
+      <span style="border-left:1px solid rgba(255,255,255,0.12);padding-left:12px;">↓ RX &nbsp;|&nbsp; ↑ TX</span>
     `;
 
     renderFilterBar();
@@ -515,33 +524,40 @@
     canvas.height = h * dpr;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-    const top = 90, bot = 52;
+    const top = 82, bot = 56;
     const usableH = h - top - bot;
+    const padX = 24;
+    const usableW = Math.max(400, w - padX * 2);
 
-    const lanX = Math.max(120, w * 0.14);
-    const rosX = w * 0.42;
-    const exitX = Math.min(w - 175, w * 0.80);
+    const exitY = top + 0.16 * usableH;
+    const rosY  = top + 0.52 * usableH;
+    const lanY  = top + 0.85 * usableH;
 
-    LANS.forEach(n => {
-      const y = top + n.y * usableH;
-      posMap[n.id] = { x: lanX, y, w: 190 };
-      const el = document.getElementById(`card_${n.id}`);
-      el.style.left = lanX + 'px';
-      el.style.top = y + 'px';
-    });
-
-    const rosY = top + 0.50 * usableH;
-    posMap.ros = { x: rosX, y: rosY, w: 210 };
-    const rosEl = document.getElementById('card_ros');
-    rosEl.style.left = rosX + 'px';
-    rosEl.style.top = rosY + 'px';
+    const exitW = Math.min(295, Math.floor((usableW - 40) / 3));
+    const lanW  = Math.min(185, Math.floor((usableW - 48) / 5));
 
     getExits().forEach(n => {
-      const y = top + n.y * usableH;
-      posMap[n.id] = { x: exitX, y, w: 300 };
+      const x = padX + n.x * usableW;
       const el = document.getElementById(`card_${n.id}`);
-      el.style.left = exitX + 'px';
-      el.style.top = y + 'px';
+      el.style.width = exitW + 'px';
+      el.style.left = x + 'px';
+      el.style.top = exitY + 'px';
+      posMap[n.id] = { x, y: exitY, h: el.offsetHeight || 124 };
+    });
+
+    const rosEl = document.getElementById('card_ros');
+    const rosX = w * 0.50;
+    rosEl.style.left = rosX + 'px';
+    rosEl.style.top = rosY + 'px';
+    posMap.ros = { x: rosX, y: rosY, h: rosEl.offsetHeight || 96 };
+
+    LANS.forEach(n => {
+      const x = padX + n.x * usableW;
+      const el = document.getElementById(`card_${n.id}`);
+      el.style.width = lanW + 'px';
+      el.style.left = x + 'px';
+      el.style.top = lanY + 'px';
+      posMap[n.id] = { x, y: lanY, h: el.offsetHeight || 62 };
     });
   }
 
@@ -574,14 +590,15 @@
     };
   }
 
-  function getCurve(fromId, toId) {
-    const a = posMap[fromId], b = posMap[toId];
-    const x0 = a.x + a.w / 2;
-    const y0 = a.y;
-    const x3 = b.x - b.w / 2;
-    const y3 = b.y;
-    const dx = (x3 - x0) * 0.5;
-    return [{ x: x0, y: y0 }, { x: x0 + dx, y: y0 }, { x: x3 - dx, y: y3 }, { x: x3, y: y3 }];
+  // 垂直 S 型贝塞尔曲线（上端底部 -> 下端顶部）
+  function getVerticalCurve(topId, bottomId) {
+    const a = posMap[topId], b = posMap[bottomId];
+    const x0 = a.x;
+    const y0 = a.y + a.h / 2;
+    const x3 = b.x;
+    const y3 = b.y - b.h / 2;
+    const dy = (y3 - y0) * 0.5;
+    return [{ x: x0, y: y0 }, { x: x0, y: y0 + dy }, { x: x3, y: y3 - dy }, { x: x3, y: y3 }];
   }
 
   function getIspDist(lanId) {
@@ -618,12 +635,12 @@
     ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
 
     const pipes = [
-      ...LANS.map(n => ({ from: n.id, to: 'ros', rateId: n.id, color: getDominantLanColor(n.id), label: false, isLan: true })),
-      ...getExits().map(n => ({ from: 'ros', to: n.id, rateId: n.id, color: n.color, label: true, isLan: false }))
+      ...getExits().map(n => ({ top: n.id, bottom: 'ros', rateId: n.id, color: n.color, label: true, isLan: false })),
+      ...LANS.map(n => ({ top: 'ros', bottom: n.id, rateId: n.id, color: getDominantLanColor(n.id), label: false, isLan: true }))
     ];
 
     pipes.forEach(p => {
-      const [p0, p1, p2, p3] = getCurve(p.from, p.to);
+      const [p0, p1, p2, p3] = getVerticalCurve(p.top, p.bottom);
       const r = state.rates[p.rateId];
       const totalMbps = (r.rx + r.tx) / 1e6;
 
@@ -639,7 +656,7 @@
       } else {
         ctx.strokeStyle = p.color + '44';
         ctx.lineWidth = p.label
-          ? Math.min(14, 3 + Math.log10(1 + totalMbps) * 4.2)
+          ? Math.min(13, 3 + Math.log10(1 + totalMbps) * 4.0)
           : Math.min(7, 2 + Math.log10(1 + totalMbps) * 2.0);
         ctx.shadowColor = p.color;
         ctx.shadowBlur = Math.min(18, 4 + totalMbps / 10);
@@ -647,14 +664,15 @@
       }
       ctx.restore();
 
+      // ↓ RX：从上往下流动 (t: 0 -> 1)；↑ TX：从下往上流动 (t: 1 -> 0)
       const rxMbps = r.rx / 1e6, txMbps = r.tx / 1e6;
       if (r.rx > 4000) {
         const spawnRate = Math.min(26, 1.5 + Math.log10(1 + rxMbps) * 9);
         if (Math.random() < spawnRate * dt) {
           particles.push({
             curve: [p0, p1, p2, p3],
-            t: 1, dir: -1,
-            speed: Math.min(1.3, 0.28 + Math.log10(1 + rxMbps) * 0.34),
+            t: 0, dir: 1,
+            speed: Math.min(1.4, 0.30 + Math.log10(1 + rxMbps) * 0.36),
             color: p.isLan ? pickLanParticleColor(p.rateId) : p.color,
             size: Math.min(4.6, 2.2 + rxMbps / 80)
           });
@@ -665,8 +683,8 @@
         if (Math.random() < spawnRate * dt) {
           particles.push({
             curve: [p0, p1, p2, p3],
-            t: 0, dir: 1,
-            speed: Math.min(1.2, 0.25 + Math.log10(1 + txMbps) * 0.3),
+            t: 1, dir: -1,
+            speed: Math.min(1.3, 0.27 + Math.log10(1 + txMbps) * 0.32),
             color: p.isLan ? pickLanParticleColor(p.rateId) : p.color,
             size: Math.min(3.8, 1.9 + txMbps / 60)
           });
@@ -674,15 +692,22 @@
       }
 
       if (p.label) {
-        const mid = cubicPoint(p0, p1, p2, p3, 0.5);
+        const mid = cubicPoint(p0, p1, p2, p3, 0.48);
         const text = `↓ ${fmtBps(r.rx)}   ↑ ${fmtBps(r.tx)}`;
         ctx.save();
-        ctx.font = '600 11.5px -apple-system, BlinkMacSystemFont, sans-serif';
-        ctx.fillStyle = totalMbps >= 0.01 ? '#e2e8f0' : '#64748b';
+        ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
+        const tw = ctx.measureText(text).width + 16;
+        ctx.fillStyle = 'rgba(7, 11, 18, 0.88)';
+        ctx.strokeStyle = totalMbps >= 0.01 ? (p.color + '66') : 'rgba(148,163,184,0.22)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.roundRect(mid.x - tw / 2, mid.y - 11, tw, 22, 11);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = totalMbps >= 0.01 ? '#f1f5f9' : '#64748b';
         ctx.textAlign = 'center';
-        ctx.shadowColor = 'rgba(0,0,0,0.9)';
-        ctx.shadowBlur = 6;
-        ctx.fillText(text, mid.x, mid.y - 18);
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, mid.x, mid.y + 0.5);
         ctx.restore();
       }
     });
@@ -732,7 +757,7 @@
       sctx.beginPath();
       hist.forEach((v, i) => {
         const x = (i / (hist.length - 1)) * sc.width;
-        const y = sc.height - 3 - (v / maxV) * (sc.height - 7);
+        const y = sc.height - 3 - (v / maxV) * (sc.height - 6);
         if (i === 0) sctx.moveTo(x, y); else sctx.lineTo(x, y);
       });
       sctx.strokeStyle = n.color;
@@ -774,10 +799,20 @@
   function openDrawer(filterKey) {
     state.drawerOpen = true;
     if (filterKey) state.filter = filterKey;
+    document.body.classList.add('drawer-open');
     document.getElementById('drawer').classList.add('open');
     document.getElementById('btnFlows').classList.add('active');
     renderFilterBar();
     renderFlows();
+    layout();
+  }
+
+  function closeDrawer() {
+    state.drawerOpen = false;
+    document.body.classList.remove('drawer-open');
+    document.getElementById('drawer').classList.remove('open');
+    document.getElementById('btnFlows').classList.remove('active');
+    layout();
   }
 
   function renderFlows() {
@@ -863,7 +898,6 @@
     if (ip.startsWith('172.16.100.')) return 'lan_wg';
     if (ip.startsWith('10.10.10.')) {
       const o = Number(ip.split('.')[3]);
-      // 排除 RouterOS (.2) 和 Mihomo (.3)，避免 Mihomo 代理流量错算给 Server
       if (o >= 1 && o <= 30 && o !== 2 && o !== 3) return 'lan_mgmt';
       if (o >= 33 && o <= 62) return 'lan_home';
       if (o >= 65 && o <= 94) return 'lan_guest';
@@ -947,7 +981,6 @@
       const uLabel = cleanExitName(cfg.ifUnicom);
       const tLabel = cleanExitName(cfg.ifTelecom);
 
-      // 1. 尝试直连 Mihomo /connections 获取真实客户端源 IP 与域名速率
       let mhTotalRx = 0, mhTotalTx = 0, mhHasData = false;
       const mhFlows = [];
       const mhLanRx = { lan_mgmt:0, lan_home:0, lan_guest:0, lan_iot:0, lan_wg:0 };
@@ -1002,7 +1035,6 @@
         state.prevMhBytes = nextMh;
       }
 
-      // 2. 拉取 RouterOS 连接跟踪表
       const cRes = await fetch(`${cfg.rosUrl}/rest/ip/firewall/connection`);
       if (cRes.ok) {
         const rawConns = await cRes.json();
@@ -1041,7 +1073,6 @@
 
           const viaUnicom = state.wanIps.unicom && (replyDstIp === state.wanIps.unicom || dstIp === state.wanIps.unicom);
           const viaTelecom = state.wanIps.telecom && (replyDstIp === state.wanIps.telecom || dstIp === state.wanIps.telecom);
-          // 没有走 WAN NAT（reply-dst-address 仍为内网源 IP）的出站连接，即为 Mangle Bypass 发往 Mihomo 的流量
           const unNattedBypass = srcLoc && !dstLoc && replyDstIp === srcIp && srcIp !== '10.10.10.3' && (c['seen-reply'] === 'true' || rx + tx > 0);
 
           if (srcIp === '10.10.10.3' || /bypass|mihomo|proxy/i.test(mark) || unNattedBypass) {
@@ -1089,7 +1120,6 @@
         state.prevBytes = nextBytes;
       }
 
-      // 若 Mihomo API 有流量数据，补充到对应网段并防止未统计到 Bypass 回包时数值偏低
       if (mhHasData) {
         Object.keys(lanSum).forEach(k => {
           lanSum[k].rx = Math.max(lanSum[k].rx, mhLanRx[k]);
@@ -1124,19 +1154,9 @@
   }
 
   document.getElementById('btnFlows').addEventListener('click', () => {
-    if (state.drawerOpen) {
-      state.drawerOpen = false;
-      document.getElementById('drawer').classList.remove('open');
-      document.getElementById('btnFlows').classList.remove('active');
-    } else {
-      openDrawer();
-    }
+    if (state.drawerOpen) closeDrawer(); else openDrawer();
   });
-  document.getElementById('btnCloseDrawer').addEventListener('click', () => {
-    state.drawerOpen = false;
-    document.getElementById('drawer').classList.remove('open');
-    document.getElementById('btnFlows').classList.remove('active');
-  });
+  document.getElementById('btnCloseDrawer').addEventListener('click', closeDrawer);
 
   const mask = document.getElementById('modalMask');
   document.getElementById('btnSettings').addEventListener('click', () => {
