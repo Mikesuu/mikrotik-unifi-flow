@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>RouterOS 出口实时流量</title>
+<title>RouterOS Traffic Flow</title>
 <style>
   :root {
     --bg: #070b12;
@@ -72,7 +72,6 @@
   .c-down { color: var(--cyan); }
   .c-up { color: var(--amber); }
   .c-proxy { color: var(--purple); }
-  .c-wan2 { color: var(--green); }
 
   .btn {
     background: rgba(59, 130, 246, 0.16);
@@ -104,15 +103,8 @@
   }
   .card:hover { border-color: rgba(0, 212, 255, 0.55); }
 
-  .lan-card { width: 215px; padding: 10px 14px; }
-  .lan-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 5px;
-  }
-  .lan-title { font-size: 12.5px; font-weight: 600; }
-  .lan-cidr { font-size: 10px; color: var(--muted); }
+  .lan-card { width: 190px; padding: 11px 14px; }
+  .lan-title { font-size: 13px; font-weight: 600; margin-bottom: 6px; }
   .lan-rates {
     display: flex;
     justify-content: space-between;
@@ -191,6 +183,7 @@
     font-size: 11px;
     color: var(--muted);
     display: flex;
+    align-items: center;
     gap: 16px;
     z-index: 20;
   }
@@ -201,7 +194,6 @@
     margin-right: 6px;
   }
 
-  /* 实时流向明细抽屉 */
   .drawer {
     position: fixed;
     top: 82px; right: 20px; bottom: 16px;
@@ -332,16 +324,16 @@
   <div class="brand">
     <div id="statusDot" class="dot warn"></div>
     <div>
-      <h1>RouterOS 实时流量</h1>
-      <small id="statusText">初始化中...</small>
+      <h1>RouterOS Traffic</h1>
+      <small id="statusText">Initializing...</small>
     </div>
   </div>
   <div class="summary-pills">
-    <div class="pill">总下行<b id="sumDown" class="c-down">0 bps</b></div>
-    <div class="pill">总上行<b id="sumUp" class="c-up">0 bps</b></div>
+    <div class="pill">Total RX<b id="sumDown" class="c-down">0 bps</b></div>
+    <div class="pill">Total TX<b id="sumUp" class="c-up">0 bps</b></div>
     <div class="pill">Mihomo<b id="sumProxy" class="c-proxy">0 bps</b></div>
-    <button class="btn" id="btnFlows">流向明细</button>
-    <button class="btn" id="btnSettings">接口配置</button>
+    <button class="btn" id="btnFlows">Flows</button>
+    <button class="btn" id="btnSettings">Settings</button>
   </div>
 </header>
 
@@ -350,18 +342,13 @@
   <div id="cardsLayer"></div>
 </main>
 
-<div class="legend">
-  <span><i style="background:var(--cyan)"></i>WAN 1 / 下行</span>
-  <span><i style="background:var(--green)"></i>WAN 2</span>
-  <span><i style="background:var(--purple)"></i>Mihomo</span>
-  <span><i style="background:var(--amber)"></i>上行</span>
-</div>
+<div class="legend" id="legendBar"></div>
 
 <aside class="drawer" id="drawer">
   <div class="drawer-head">
     <div>
-      <strong style="font-size:14px;">实时流向与 ISP 出口明细</strong>
-      <div id="drawerSub" style="font-size:11px;color:var(--muted);margin-top:2px;">按实时吞吐排序</div>
+      <strong style="font-size:14px;">Live Flows &amp; ISP Egress</strong>
+      <div id="drawerSub" style="font-size:11px;color:var(--muted);margin-top:2px;">Sorted by throughput</div>
     </div>
     <button class="drawer-close" id="btnCloseDrawer">×</button>
   </div>
@@ -371,29 +358,29 @@
 
 <div id="modalMask" class="modal-mask">
   <div class="modal">
-    <h2>接口与模式配置</h2>
+    <h2>Settings</h2>
     <div class="form-row">
-      <label>运行模式</label>
+      <label>Mode</label>
       <select id="cfgMode">
-        <option value="live">真实模式（连接 RouterOS）</option>
-        <option value="sim">仿真演示模式</option>
+        <option value="live">Live (RouterOS API)</option>
+        <option value="sim">Simulation</option>
       </select>
     </div>
     <div class="form-row">
-      <label>WAN 1 接口名</label>
+      <label>WAN 1 Interface</label>
       <input id="cfgIfUnicom" value="Unicom-PPPOE" />
     </div>
     <div class="form-row">
-      <label>WAN 2 接口名</label>
+      <label>WAN 2 Interface</label>
       <input id="cfgIfTelecom" value="Telecom-PPPOE" />
     </div>
     <div class="form-row">
-      <label>刷新间隔 (ms)</label>
+      <label>Refresh Interval (ms)</label>
       <input id="cfgInterval" type="number" value="1000" min="500" max="5000" />
     </div>
     <div class="modal-actions">
-      <button class="btn" style="background:transparent;color:var(--muted);border-color:rgba(255,255,255,0.15);" id="btnCancel">取消</button>
-      <button class="btn" id="btnSave">保存并应用</button>
+      <button class="btn" style="background:transparent;color:var(--muted);border-color:rgba(255,255,255,0.15);" id="btnCancel">Cancel</button>
+      <button class="btn" id="btnSave">Save</button>
     </div>
   </div>
 </div>
@@ -401,12 +388,14 @@
 <script>
 (() => {
   const LANS = [
-    { id: 'lan_mgmt',  y: 0.14, title: 'Server',        cidr: '10.10.10.0/27' },
-    { id: 'lan_home',  y: 0.32, title: 'Home Network',  cidr: '10.10.10.32/27' },
-    { id: 'lan_guest', y: 0.50, title: 'Guest Network', cidr: '10.10.10.64/27' },
-    { id: 'lan_iot',   y: 0.68, title: 'IoT Network',   cidr: '10.10.10.128/26' },
-    { id: 'lan_wg',    y: 0.86, title: 'WireGuard',     cidr: '172.16.100.0/29' }
+    { id: 'lan_mgmt',  y: 0.14, title: 'Server' },
+    { id: 'lan_home',  y: 0.32, title: 'Home Network' },
+    { id: 'lan_guest', y: 0.50, title: 'Guest Network' },
+    { id: 'lan_iot',   y: 0.68, title: 'IoT Network' },
+    { id: 'lan_wg',    y: 0.86, title: 'WireGuard' }
   ];
+
+  const cleanExitName = (s) => (s || '').replace(/[-_\s]*pppoe/gi, '').trim() || s;
 
   const state = {
     config: JSON.parse(localStorage.getItem('mt_egress_cfg_v2') || 'null') || {
@@ -417,7 +406,7 @@
       interval: 1000
     },
     rates: {},
-    lanIsp: {}, // 记录每个网段分别走各 ISP 的速率，用于左侧光点按出口着色
+    lanIsp: {},
     history: {},
     flows: [],
     wanIps: { unicom: '', telecom: '' },
@@ -432,9 +421,9 @@
 
   function getExits() {
     return [
-      { id: 'ex_unicom',  y: 0.21, title: state.config.ifUnicom || 'WAN 1',  color: '#00d4ff', upColor: '#f59e0b' },
-      { id: 'ex_telecom', y: 0.50, title: state.config.ifTelecom || 'WAN 2', color: '#10b981', upColor: '#f59e0b' },
-      { id: 'ex_mihomo',  y: 0.79, title: 'Mihomo',                          color: '#a855f7', upColor: '#e879f9' }
+      { id: 'ex_unicom',  y: 0.21, title: cleanExitName(state.config.ifUnicom || 'WAN 1'),  color: '#00d4ff' },
+      { id: 'ex_telecom', y: 0.50, title: cleanExitName(state.config.ifTelecom || 'WAN 2'), color: '#10b981' },
+      { id: 'ex_mihomo',  y: 0.79, title: 'Mihomo',                                          color: '#a855f7' }
     ];
   }
 
@@ -458,10 +447,7 @@
       el.className = 'card lan-card';
       el.id = `card_${n.id}`;
       el.innerHTML = `
-        <div class="lan-top">
-          <span class="lan-title">${n.title}</span>
-          <span class="lan-cidr">${n.cidr}</span>
-        </div>
+        <div class="lan-title">${n.title}</div>
         <div class="lan-rates">
           <span class="c-down" id="rx_${n.id}">↓ 0 bps</span>
           <span class="c-up" id="tx_${n.id}">↑ 0 bps</span>
@@ -477,8 +463,8 @@
     ros.innerHTML = `
       <h2>RouterOS</h2>
       <div class="ros-totals">
-        <div><small>总下行</small><strong class="c-down" id="rosRx">0 bps</strong></div>
-        <div><small>总上行</small><strong class="c-up" id="rosTx">0 bps</strong></div>
+        <div><small>Total RX</small><strong class="c-down" id="rosRx">0 bps</strong></div>
+        <div><small>Total TX</small><strong class="c-up" id="rosTx">0 bps</strong></div>
       </div>
     `;
     ros.addEventListener('click', () => openDrawer('all'));
@@ -509,6 +495,13 @@
       cardsLayer.appendChild(el);
     });
 
+    document.getElementById('legendBar').innerHTML = `
+      <span><i style="background:var(--cyan)"></i>${cleanExitName(state.config.ifUnicom || 'WAN 1')}</span>
+      <span><i style="background:var(--green)"></i>${cleanExitName(state.config.ifTelecom || 'WAN 2')}</span>
+      <span><i style="background:var(--purple)"></i>Mihomo</span>
+      <span style="border-left:1px solid rgba(255,255,255,0.12);padding-left:12px;">← RX &nbsp;|&nbsp; TX →</span>
+    `;
+
     renderFilterBar();
     layout();
   }
@@ -524,13 +517,13 @@
     const top = 90, bot = 52;
     const usableH = h - top - bot;
 
-    const lanX = Math.max(130, w * 0.14);
+    const lanX = Math.max(120, w * 0.14);
     const rosX = w * 0.42;
     const exitX = Math.min(w - 175, w * 0.80);
 
     LANS.forEach(n => {
       const y = top + n.y * usableH;
-      posMap[n.id] = { x: lanX, y, w: 215 };
+      posMap[n.id] = { x: lanX, y, w: 190 };
       const el = document.getElementById(`card_${n.id}`);
       el.style.left = lanX + 'px';
       el.style.top = y + 'px';
@@ -590,15 +583,30 @@
     return [{ x: x0, y: y0 }, { x: x0 + dx, y: y0 }, { x: x3 - dx, y: y3 }, { x: x3, y: y3 }];
   }
 
-  // 根据各网段实际去往各 ISP 的流量比例随机选取粒子颜色
-  function pickLanParticleColor(lanId) {
+  function getIspDist(lanId) {
     const dist = state.lanIsp[lanId];
-    if (!dist) return '#00d4ff';
-    const sum = dist.unicom + dist.telecom + dist.mihomo;
+    if (dist && (dist.unicom + dist.telecom + dist.mihomo) > 0) return dist;
+    return {
+      unicom: state.rates.ex_unicom.rx + state.rates.ex_unicom.tx,
+      telecom: state.rates.ex_telecom.rx + state.rates.ex_telecom.tx,
+      mihomo: state.rates.ex_mihomo.rx + state.rates.ex_mihomo.tx
+    };
+  }
+
+  function getDominantLanColor(lanId) {
+    const d = getIspDist(lanId);
+    if (d.telecom >= d.unicom && d.telecom >= d.mihomo && d.telecom > 0) return '#10b981';
+    if (d.mihomo >= d.unicom && d.mihomo >= d.telecom && d.mihomo > 0) return '#a855f7';
+    return '#00d4ff';
+  }
+
+  function pickLanParticleColor(lanId) {
+    const d = getIspDist(lanId);
+    const sum = d.unicom + d.telecom + d.mihomo;
     if (sum <= 0) return '#00d4ff';
     const r = Math.random() * sum;
-    if (r < dist.unicom) return '#00d4ff';
-    if (r < dist.unicom + dist.telecom) return '#10b981';
+    if (r < d.unicom) return '#00d4ff';
+    if (r < d.unicom + d.telecom) return '#10b981';
     return '#a855f7';
   }
 
@@ -609,8 +617,8 @@
     ctx.clearRect(0, 0, stage.clientWidth, stage.clientHeight);
 
     const pipes = [
-      ...LANS.map(n => ({ from: n.id, to: 'ros', rateId: n.id, color: '#00d4ff', upColor: '#f59e0b', label: false, isLan: true })),
-      ...getExits().map(n => ({ from: 'ros', to: n.id, rateId: n.id, color: n.color, upColor: n.upColor, label: true, isLan: false }))
+      ...LANS.map(n => ({ from: n.id, to: 'ros', rateId: n.id, color: getDominantLanColor(n.id), label: false, isLan: true })),
+      ...getExits().map(n => ({ from: 'ros', to: n.id, rateId: n.id, color: n.color, label: true, isLan: false }))
     ];
 
     pipes.forEach(p => {
@@ -658,8 +666,8 @@
             curve: [p0, p1, p2, p3],
             t: 0, dir: 1,
             speed: Math.min(1.2, 0.25 + Math.log10(1 + txMbps) * 0.3),
-            color: p.isLan ? pickLanParticleColor(p.rateId) : p.upColor,
-            size: Math.min(4.0, 2.0 + txMbps / 60)
+            color: p.isLan ? pickLanParticleColor(p.rateId) : p.color,
+            size: Math.min(3.8, 1.9 + txMbps / 60)
           });
         }
       }
@@ -744,9 +752,9 @@
   function renderFilterBar() {
     const bar = document.getElementById('filterBar');
     const items = [
-      { k: 'all', label: '全部' },
-      { k: 'unicom', label: state.config.ifUnicom || 'WAN 1' },
-      { k: 'telecom', label: state.config.ifTelecom || 'WAN 2' },
+      { k: 'all', label: 'All' },
+      { k: 'unicom', label: cleanExitName(state.config.ifUnicom || 'WAN 1') },
+      { k: 'telecom', label: cleanExitName(state.config.ifTelecom || 'WAN 2') },
       { k: 'mihomo', label: 'Mihomo' },
       ...LANS.map(l => ({ k: l.id, label: l.title }))
     ];
@@ -778,7 +786,7 @@
       if (state.filter.startsWith('lan_')) return f.lanId === state.filter;
       return f.isp === state.filter;
     });
-    document.getElementById('drawerSub').textContent = `当前匹配 ${filtered.length} 条活跃连接`;
+    document.getElementById('drawerSub').textContent = `${filtered.length} active flows`;
 
     list.innerHTML = filtered.slice(0, 40).map(f => `
       <div class="flow-row">
@@ -795,7 +803,7 @@
           <div class="c-up">↑ ${fmtBps(f.tx)}</div>
         </div>
       </div>
-    `).join('') || '<div style="color:var(--muted);font-size:12px;padding:12px;">当前筛选下暂无高吞吐活跃连接</div>';
+    `).join('') || '<div style="color:var(--muted);font-size:12px;padding:12px;">No active flows</div>';
   }
 
   function pushRate(id, rx, tx) {
@@ -832,15 +840,17 @@
       lan_wg:    { unicom: uRx * 0.1, telecom: 0, mihomo: 0 }
     };
 
+    const uName = cleanExitName(state.config.ifUnicom);
+    const tName = cleanExitName(state.config.ifTelecom);
     state.flows = [
-      { src: '10.10.10.35:54312', dst: '47.104.22.10:443', proto: 'tcp', isp: 'unicom', ispLabel: state.config.ifUnicom, natIp: '221.x.x.x', lanId: 'lan_home', rx: uRx * 0.5, tx: uTx * 0.4 },
-      { src: '10.10.10.34:49811', dst: '104.21.48.9:443', proto: 'tcp', isp: 'mihomo', ispLabel: `Mihomo → ${state.config.ifUnicom}`, natIp: '221.x.x.x', lanId: 'lan_home', rx: mRx * 0.8, tx: mTx * 0.7 },
-      { src: '10.10.10.38:61204', dst: '116.211.167.2:443', proto: 'udp', isp: 'telecom', ispLabel: state.config.ifTelecom, natIp: '100.64.x.x', lanId: 'lan_home', rx: tRx * 0.7, tx: tTx * 0.6 },
-      { src: '10.10.10.5:51413',  dst: '183.192.41.8:51820', proto: 'udp', isp: 'unicom', ispLabel: state.config.ifUnicom, natIp: '221.x.x.x', lanId: 'lan_mgmt', rx: uRx * 0.2, tx: uTx * 0.4 }
+      { src: '10.10.10.35:54312', dst: '47.104.22.10:443', proto: 'tcp', isp: 'unicom', ispLabel: uName, natIp: '221.x.x.x', lanId: 'lan_home', rx: uRx * 0.5, tx: uTx * 0.4 },
+      { src: '10.10.10.34:49811', dst: '104.21.48.9:443', proto: 'tcp', isp: 'mihomo', ispLabel: `Mihomo → ${uName}`, natIp: '221.x.x.x', lanId: 'lan_home', rx: mRx * 0.8, tx: mTx * 0.7 },
+      { src: '10.10.10.38:61204', dst: '116.211.167.2:443', proto: 'udp', isp: 'telecom', ispLabel: tName, natIp: '100.64.x.x', lanId: 'lan_home', rx: tRx * 0.7, tx: tTx * 0.6 },
+      { src: '10.10.10.5:51413',  dst: '183.192.41.8:51820', proto: 'udp', isp: 'unicom', ispLabel: uName, natIp: '221.x.x.x', lanId: 'lan_mgmt', rx: uRx * 0.2, tx: uTx * 0.4 }
     ];
 
     document.getElementById('statusDot').className = 'dot warn';
-    document.getElementById('statusText').textContent = '仿真演示模式';
+    document.getElementById('statusText').textContent = 'Simulation Mode';
     refreshUI();
   }
 
@@ -874,11 +884,10 @@
         const names = new Set((Array.isArray(ifList) ? ifList : [ifList]).map(i => i.name));
         state.validInterfaces = [cfg.ifUnicom, cfg.ifTelecom].filter(n => n && names.has(n));
         if (state.validInterfaces.length === 0) {
-          throw new Error(`未找到接口，ROS现有: ${[...names].slice(0, 6).join(', ')}`);
+          throw new Error(`Interface not found: ${[...names].slice(0, 6).join(', ')}`);
         }
       }
 
-      // 每 30 秒同步一次各 PPPoE 出口的当前 IP（用于精确匹配 reply-dst-address）
       if (!state.lastIpSync || now - state.lastIpSync > 30000) {
         state.lastIpSync = now;
         try {
@@ -922,6 +931,8 @@
         lan_wg: {unicom:0,telecom:0,mihomo:0}
       };
       const liveFlows = [];
+      const uLabel = cleanExitName(cfg.ifUnicom);
+      const tLabel = cleanExitName(cfg.ifTelecom);
 
       const cRes = await fetch(`${cfg.rosUrl}/rest/ip/firewall/connection`);
       if (cRes.ok) {
@@ -955,9 +966,8 @@
           const rx = srcLoc ? replRate : origRate;
           const tx = srcLoc ? origRate : replRate;
 
-          // 通过 reply-dst-address (SNAT 出口 IP) 与路由标记识别真实 ISP 出口
           let isp = 'other';
-          let ispLabel = '未知/直连';
+          let ispLabel = 'Direct';
           let natIp = '';
 
           const viaUnicom = state.wanIps.unicom && (replyDstIp === state.wanIps.unicom || dstIp === state.wanIps.unicom);
@@ -965,17 +975,17 @@
 
           if (srcIp === '10.10.10.3' || /bypass|mihomo|proxy/i.test(mark)) {
             isp = 'mihomo';
-            ispLabel = viaUnicom ? `Mihomo → ${cfg.ifUnicom}` : (viaTelecom ? `Mihomo → ${cfg.ifTelecom}` : 'Mihomo');
+            ispLabel = viaUnicom ? `Mihomo → ${uLabel}` : (viaTelecom ? `Mihomo → ${tLabel}` : 'Mihomo');
             natIp = viaUnicom ? state.wanIps.unicom : (viaTelecom ? state.wanIps.telecom : '');
             mihomoRx += rx;
             mihomoTx += tx;
           } else if (viaUnicom || /unicom|lt/i.test(mark)) {
             isp = 'unicom';
-            ispLabel = cfg.ifUnicom;
+            ispLabel = uLabel;
             natIp = state.wanIps.unicom;
           } else if (viaTelecom || /telecom|dx/i.test(mark)) {
             isp = 'telecom';
-            ispLabel = cfg.ifTelecom;
+            ispLabel = tLabel;
             natIp = state.wanIps.telecom;
           }
 
@@ -1020,11 +1030,11 @@
       Object.keys(lanSum).forEach(k => pushRate(k, lanSum[k].rx, lanSum[k].tx));
 
       document.getElementById('statusDot').className = 'dot';
-      document.getElementById('statusText').textContent = `已连接 RouterOS · ${state.validInterfaces.join(' / ')}`;
+      document.getElementById('statusText').textContent = `Connected · ${state.validInterfaces.map(cleanExitName).join(' / ')}`;
       refreshUI();
     } catch (err) {
       document.getElementById('statusDot').className = 'dot warn';
-      document.getElementById('statusText').textContent = `RouterOS 连接异常 (${err.message})`;
+      document.getElementById('statusText').textContent = `Connection Error (${err.message})`;
     }
   }
 
