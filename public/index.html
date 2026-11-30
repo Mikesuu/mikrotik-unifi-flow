@@ -451,14 +451,14 @@
 <script>
 (() => {
   const AREA_COLORS = {
-    unicom:    '#ef4444', // 亮红：China Unicom
-    telecom:   '#2563eb', // 蓝：China Telecom
-    mihomo:    '#f97316', // 橙：Mihomo
-    lan_mgmt:  '#16a34a', // 绿：Server
-    lan_home:  '#0891b2', // 青：Home Network
-    lan_guest: '#eab308', // 金黄：Guest Network
-    lan_iot:   '#9333ea', // 紫：IoT Network
-    lan_wg:    '#9f1239'  // 深红：WireGuard
+    unicom:    '#ef4444',
+    telecom:   '#2563eb',
+    mihomo:    '#f97316',
+    lan_mgmt:  '#16a34a',
+    lan_home:  '#0891b2',
+    lan_guest: '#eab308',
+    lan_iot:   '#9333ea',
+    lan_wg:    '#9f1239'
   };
 
   const LANS = [
@@ -794,7 +794,6 @@
     };
   }
 
-  // 法线偏移双轨：斜线中间也全程保持均匀间距，不挤在一起
   function getVerticalCurve(topId, bottomId, laneSign = 0) {
     const a = posMap[topId], b = posMap[bottomId];
     const x0 = a.x + laneSign * 5;
@@ -824,12 +823,12 @@
     return [{ x: x0, y: y0 }, { x: x0 + dx, y: y0 }, { x: x3 - dx, y: y3 }, { x: x3, y: y3 }];
   }
 
-  // 最多取前 2 个主要来源色，避免虚线切得太碎
+  // 只要占比 >= 0.5% 就保留显示（防止 320Mbps 大流量下把 6Mbps 小出口过滤掉），最多显示前 3 个主要来源
   function normalizeSegments(entries, fallbackColor) {
     const valid = entries.filter(([, v]) => v > 0);
     const sum = valid.reduce((a, [, v]) => a + v, 0);
     if (sum <= 0) return [[fallbackColor, 1]];
-    const major = valid.filter(([, v]) => v / sum >= 0.12).sort((a, b) => b[1] - a[1]).slice(0, 2);
+    const major = valid.filter(([, v]) => v / sum >= 0.005).sort((a, b) => b[1] - a[1]).slice(0, 3);
     if (!major.length) return [[valid.sort((a, b) => b[1] - a[1])[0][0], 1]];
     const majorSum = major.reduce((a, [, v]) => a + v, 0) || sum;
     return major.map(([c, v]) => [c, v / majorSum]);
@@ -889,12 +888,24 @@
     flowPhases[key] = ((flowPhases[key] || 0) + speed * dt) % 100000;
     const phase = flowPhases[key];
 
-    const PERIOD = 52;
-    const LIT = 36;
-    let acc = 0;
+    const PERIOD = 56;
+    const LIT = 38;
+    const lengths = [];
+    if (segments.length === 1) {
+      lengths.push(LIT);
+    } else {
+      let rest = 0;
+      for (let i = 1; i < segments.length; i++) {
+        const l = Math.max(6, Math.round(LIT * segments[i][1]));
+        lengths[i] = l;
+        rest += l;
+      }
+      lengths[0] = Math.max(6, LIT - rest);
+    }
 
-    segments.forEach(([color, ratio]) => {
-      const segLen = Math.max(5, LIT * ratio);
+    let acc = 0;
+    segments.forEach(([color], idx) => {
+      const segLen = lengths[idx];
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(curve[0].x, curve[0].y);
