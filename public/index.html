@@ -6,21 +6,21 @@
 <title>RouterOS Traffic Flow</title>
 <style>
   :root {
-    --bg: #070b12;
-    --panel: rgba(14, 21, 34, 0.90);
-    --border: rgba(110, 145, 200, 0.22);
-    --text: #eef4fc;
-    --muted: #8899b4;
+    --bg: #f1f5f9;
+    --panel: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
     --unicom: #ef4444;
-    --telecom: #3b82f6;
+    --telecom: #2563eb;
     --mihomo: #f97316;
-    --cyan: #00e5ff;
-    --amber: #fbbf24;
+    --rx: #0284c7;
+    --tx: #d97706;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Segoe UI", sans-serif;
-    background: radial-gradient(circle at 50% 35%, #0f1b30 0%, var(--bg) 72%);
+    background: var(--bg);
     color: var(--text);
     height: 100vh;
     overflow: hidden;
@@ -29,8 +29,8 @@
   .grid-bg {
     position: fixed;
     inset: 0;
-    background-image: radial-gradient(rgba(148, 163, 184, 0.09) 1px, transparent 1px);
-    background-size: 32px 32px;
+    background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+    background-size: 28px 28px;
     pointer-events: none;
   }
 
@@ -38,8 +38,8 @@
     position: fixed;
     top: 14px; left: 20px; right: 20px;
     height: 52px;
-    background: var(--panel);
-    backdrop-filter: blur(16px);
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(12px);
     border: 1px solid var(--border);
     border-radius: 14px;
     display: flex;
@@ -47,45 +47,46 @@
     justify-content: space-between;
     padding: 0 18px;
     z-index: 20;
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
   }
   .brand { display: flex; align-items: center; gap: 11px; }
   .dot {
     width: 9px; height: 9px; border-radius: 50%;
-    background: #10b981; box-shadow: 0 0 12px #10b981;
-    animation: pulse 2s infinite;
+    background: #16a34a;
+    box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18);
   }
-  .dot.warn { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
-  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
-  .brand h1 { font-size: 14px; font-weight: 600; }
+  .dot.warn { background: #eab308; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.22); }
+  .brand h1 { font-size: 14px; font-weight: 700; color: var(--text); }
   .brand small { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
 
   .summary-pills { display: flex; align-items: center; gap: 10px; }
   .pill {
     padding: 5px 11px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.04);
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    background: #f8fafc;
+    border: 1px solid var(--border);
     font-size: 12px;
+    color: var(--muted);
     font-variant-numeric: tabular-nums;
   }
-  .pill b { margin-left: 6px; font-weight: 600; }
-  .c-down { color: #7dd3fc; }
-  .c-up { color: #fcd34d; }
-  .c-proxy { color: #fb923c; }
+  .pill b { margin-left: 6px; font-weight: 600; color: var(--text); }
+  .c-down { color: var(--rx); }
+  .c-up { color: var(--tx); }
+  .c-proxy { color: var(--mihomo); }
 
   .btn {
-    background: rgba(59, 130, 246, 0.16);
-    color: #93c5fd;
-    border: 1px solid rgba(59, 130, 246, 0.38);
+    background: #eff6ff;
+    color: #2563eb;
+    border: 1px solid #bfdbfe;
     padding: 6px 13px;
     border-radius: 8px;
     font-size: 12px;
+    font-weight: 500;
     cursor: pointer;
-    transition: 0.2s;
+    transition: 0.15s;
   }
-  .btn:hover { background: rgba(59, 130, 246, 0.28); }
-  .btn.active { background: rgba(0, 229, 255, 0.18); color: var(--cyan); border-color: rgba(0, 229, 255, 0.48); }
+  .btn:hover { background: #dbeafe; }
+  .btn.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
 
   .stage {
     position: fixed;
@@ -100,28 +101,26 @@
     position: absolute;
     transform: translate(-50%, -50%);
     background: var(--panel);
-    backdrop-filter: blur(14px);
     border: 1px solid var(--border);
     border-radius: 13px;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
     z-index: 5;
     cursor: pointer;
-    transition: border-color 0.2s, box-shadow 0.2s;
+    transition: box-shadow 0.2s, transform 0.15s;
   }
-  .card:hover { filter: brightness(1.08); }
+  .card:hover { box-shadow: 0 10px 26px rgba(15, 23, 42, 0.12); }
 
+  /* 浅色实体云朵 */
   .cloud-card {
     position: absolute;
     transform: translate(-50%, -50%);
-    height: 162px;
+    height: 158px;
     z-index: 5;
     cursor: pointer;
-    filter: drop-shadow(0 10px 26px rgba(0, 0, 0, 0.52));
+    filter: drop-shadow(0 6px 16px rgba(15, 23, 42, 0.08));
     transition: filter 0.2s;
   }
-  .cloud-card:hover {
-    filter: drop-shadow(0 0 18px rgba(255, 255, 255, 0.18));
-  }
+  .cloud-card:hover { filter: drop-shadow(0 10px 22px rgba(15, 23, 42, 0.14)); }
   .cloud-svg {
     position: absolute;
     inset: 0;
@@ -132,7 +131,7 @@
   .cloud-inner {
     position: relative;
     z-index: 2;
-    padding: 46px 46px 18px 46px;
+    padding: 44px 46px 16px 46px;
     height: 100%;
     display: flex;
     flex-direction: column;
@@ -151,7 +150,7 @@
     align-items: center;
     gap: 8px;
     font-size: 13.5px;
-    font-weight: 600;
+    font-weight: 700;
     white-space: nowrap;
   }
   .isp-icon {
@@ -165,9 +164,10 @@
   }
   .egress-share {
     font-size: 10.5px;
+    font-weight: 600;
     padding: 2px 7px;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.07);
+    background: #f1f5f9;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
     flex-shrink: 0;
@@ -180,8 +180,8 @@
   }
   .egress-nums .big { font-size: 15px; font-weight: 700; }
   .bar-bg {
-    height: 4px;
-    background: rgba(255, 255, 255, 0.07);
+    height: 5px;
+    background: #f1f5f9;
     border-radius: 99px;
     overflow: hidden;
   }
@@ -190,8 +190,7 @@
 
   .ros-card {
     padding: 12px 18px 13px;
-    border-color: rgba(148, 163, 184, 0.42);
-    background: linear-gradient(150deg, rgba(16, 30, 54, 0.94), rgba(10, 17, 30, 0.94));
+    border: 1.5px solid #cbd5e1;
     text-align: center;
   }
   .ros-hero {
@@ -201,19 +200,19 @@
     gap: 4px;
     margin-bottom: 9px;
   }
-  .ros-hero h2 { font-size: 14.5px; font-weight: 700; letter-spacing: 0.2px; }
+  .ros-hero h2 { font-size: 14.5px; font-weight: 700; }
   .ros-totals {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     padding-top: 8px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid var(--border);
     font-variant-numeric: tabular-nums;
   }
   .ros-totals small { display: block; font-size: 10px; color: var(--muted); margin-bottom: 2px; }
   .ros-totals strong { font-size: 13.5px; }
 
-  .lan-card { padding: 10px 12px; text-align: center; }
+  .lan-card { padding: 10px 12px; text-align: center; border-top-width: 3px; }
   .lan-hero {
     display: flex;
     flex-direction: column;
@@ -227,40 +226,45 @@
     display: flex;
     justify-content: space-between;
     font-size: 11px;
+    font-weight: 600;
     font-variant-numeric: tabular-nums;
   }
 
   .legend {
     position: fixed;
-    left: 20px; bottom: 14px;
-    background: var(--panel);
-    backdrop-filter: blur(12px);
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: 12px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(10px);
     border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 6px 14px;
+    border-radius: 99px;
+    padding: 6px 16px;
     font-size: 11px;
     color: var(--muted);
     display: flex;
     align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
+    gap: 13px;
+    white-space: nowrap;
+    box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06);
     z-index: 20;
   }
-  .legend span { display: inline-flex; align-items: center; }
+  body.drawer-open .legend { left: calc((100% - 486px) / 2); }
+  .legend span { display: inline-flex; align-items: center; font-weight: 500; }
   .legend i {
     display: inline-block;
-    width: 8px; height: 8px;
+    width: 9px; height: 9px;
     border-radius: 50%;
     margin-right: 5px;
   }
 
   .drawer {
     position: fixed;
-    top: 80px; right: 20px; bottom: 14px;
+    top: 78px; right: 20px; bottom: 14px;
     width: 456px;
     max-width: 92vw;
-    background: rgba(11, 17, 29, 0.95);
-    backdrop-filter: blur(20px);
+    background: rgba(255, 255, 255, 0.98);
+    backdrop-filter: blur(16px);
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 16px;
@@ -270,7 +274,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    box-shadow: -12px 0 40px rgba(0, 0, 0, 0.55);
+    box-shadow: -8px 0 32px rgba(15, 23, 42, 0.12);
   }
   .drawer.open { transform: translateX(0); }
   .drawer-head {
@@ -286,12 +290,12 @@
     padding: 4px 10px;
     border-radius: 99px;
     font-size: 11px;
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.09);
+    background: #f1f5f9;
+    border: 1px solid var(--border);
     color: var(--muted);
     cursor: pointer;
   }
-  .chip.active { background: rgba(59, 130, 246, 0.2); color: #93c5fd; border-color: rgba(59, 130, 246, 0.5); }
+  .chip.active { background: #2563eb; color: #ffffff; border-color: #2563eb; }
   .flow-list {
     flex: 1;
     overflow-y: auto;
@@ -301,8 +305,8 @@
     padding-right: 2px;
   }
   .flow-row {
-    background: rgba(255, 255, 255, 0.03);
-    border: 1px solid rgba(255, 255, 255, 0.05);
+    background: #f8fafc;
+    border: 1px solid var(--border);
     border-radius: 9px;
     padding: 8px 10px;
     display: grid;
@@ -314,6 +318,7 @@
   .flow-addrs {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
     font-size: 11px;
+    color: var(--text);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -332,22 +337,23 @@
     font-weight: 600;
     font-size: 10px;
   }
-  .isp-unicom  { background: rgba(239, 68, 68, 0.18);  color: #fca5a5; }
-  .isp-telecom { background: rgba(59, 130, 246, 0.18); color: #93c5fd; }
-  .isp-mihomo  { background: rgba(249, 115, 22, 0.18); color: #fdba74; }
-  .isp-other   { background: rgba(148, 163, 184, 0.15); color: var(--muted); }
+  .isp-unicom  { background: #fee2e2; color: #dc2626; }
+  .isp-telecom { background: #dbeafe; color: #2563eb; }
+  .isp-mihomo  { background: #ffedd5; color: #ea580c; }
+  .isp-other   { background: #e2e8f0; color: #475569; }
   .flow-rates {
     text-align: right;
     font-variant-numeric: tabular-nums;
     font-size: 11px;
+    font-weight: 600;
     line-height: 1.45;
   }
 
   .modal-mask {
     position: fixed;
     inset: 0;
-    background: rgba(4, 7, 13, 0.72);
-    backdrop-filter: blur(6px);
+    background: rgba(15, 23, 42, 0.35);
+    backdrop-filter: blur(4px);
     display: none;
     align-items: center;
     justify-content: center;
@@ -357,10 +363,11 @@
   .modal {
     width: 440px;
     max-width: 92vw;
-    background: #0f172a;
+    background: #ffffff;
     border: 1px solid var(--border);
     border-radius: 14px;
     padding: 20px;
+    box-shadow: 0 20px 48px rgba(15, 23, 42, 0.18);
   }
   .modal h2 { font-size: 16px; margin-bottom: 14px; }
   .form-row { margin-bottom: 11px; }
@@ -369,8 +376,8 @@
     width: 100%;
     padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(148, 163, 184, 0.25);
-    background: rgba(8, 12, 20, 0.85);
+    border: 1px solid #cbd5e1;
+    background: #f8fafc;
     color: var(--text);
     font-size: 12px;
   }
@@ -389,8 +396,7 @@
     </div>
   </div>
   <div class="summary-pills">
-    <div class="pill">Total RX<b id="sumDown" class="c-down">0 bps</b></div>
-    <div class="pill">Total TX<b id="sumUp" class="c-up">0 bps</b></div>
+    <div class="pill">Active Flows<b id="hdrFlows">0</b></div>
     <div class="pill">Mihomo<b id="sumProxy" class="c-proxy">0 bps</b></div>
     <button class="btn" id="btnFlows">Flows</button>
     <button class="btn" id="btnSettings">Settings</button>
@@ -439,7 +445,7 @@
       <input id="cfgInterval" type="number" value="1000" min="500" max="5000" />
     </div>
     <div class="modal-actions">
-      <button class="btn" style="background:transparent;color:var(--muted);border-color:rgba(255,255,255,0.15);" id="btnCancel">Cancel</button>
+      <button class="btn" style="background:#f1f5f9;color:#64748b;border-color:#cbd5e1;" id="btnCancel">Cancel</button>
       <button class="btn" id="btnSave">Save</button>
     </div>
   </div>
@@ -447,16 +453,16 @@
 
 <script>
 (() => {
-  // 每个区域固定代表色（颜色 = 从该区域发出的流量）
+  // 纯色区域配色（浅色背景高对比度，且各区互不撞色）
   const AREA_COLORS = {
-    unicom:    '#ef4444', // 红：China Unicom
-    telecom:   '#3b82f6', // 蓝：China Telecom
+    unicom:    '#ef4444', // 亮红：China Unicom
+    telecom:   '#2563eb', // 蓝：China Telecom
     mihomo:    '#f97316', // 橙：Mihomo
-    lan_mgmt:  '#10b981', // 翠绿：Server
-    lan_home:  '#00e5ff', // 青：Home Network
-    lan_guest: '#a3e635', // 黄绿：Guest Network
-    lan_iot:   '#a855f7', // 紫：IoT Network
-    lan_wg:    '#ec4899'  // 粉：WireGuard
+    lan_mgmt:  '#16a34a', // 绿：Server（用户指定）
+    lan_home:  '#0891b2', // 青：Home Network
+    lan_guest: '#eab308', // 金黄：Guest Network
+    lan_iot:   '#9333ea', // 紫：IoT Network
+    lan_wg:    '#9f1239'  // 深红：WireGuard（官方暗红，与联通亮红区分）
   };
 
   const LANS = [
@@ -467,9 +473,10 @@
     { id: 'lan_wg',    x: 0.89,  title: 'WireGuard',     color: AREA_COLORS.lan_wg }
   ];
 
+  // 浅色背景专用 Cisco/Juniper 实色 3D 拓扑图元
   const ICONS = {
     ex_unicom: `
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e60012" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#e60012" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 6.8C10.6 3.5 6.8 3.6 6.8 7.0L17.2 17.0C17.2 20.4 13.4 20.5 12 17.2C10.6 20.5 6.8 20.4 6.8 17.0L17.2 7.0C17.2 3.6 13.4 3.5 12 6.8Z"/>
         <path d="M9.4 12L5.8 9.4C2.8 9.4 2.8 14.6 5.8 14.6Z"/>
         <path d="M14.6 12L18.2 9.4C21.2 9.4 21.2 14.6 18.2 14.6Z"/>
@@ -481,71 +488,60 @@
       </svg>`,
     ex_mihomo: `
       <svg viewBox="0 0 36 32" width="22" height="20" fill="none">
-        <polygon points="18,3 33,10 18,17 3,10" fill="rgba(249,115,22,0.36)" stroke="#fb923c" stroke-width="1.4" stroke-linejoin="round"/>
-        <polygon points="3,10 18,17 18,29 3,22" fill="rgba(234,88,12,0.28)" stroke="#f97316" stroke-width="1.4" stroke-linejoin="round"/>
-        <polygon points="18,17 33,10 33,22 18,29" fill="rgba(154,52,18,0.45)" stroke="#f97316" stroke-width="1.4" stroke-linejoin="round"/>
-        <path d="M12 8.5h9l-2.2-1.8M24 11.5h-9l2.2 1.8" stroke="#fff7ed" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="18,3 33,10 18,17 3,10" fill="#fb923c" stroke="#ea580c" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="3,10 18,17 18,29 3,22" fill="#f97316" stroke="#c2410c" stroke-width="1.3" stroke-linejoin="round"/>
+        <polygon points="18,17 33,10 33,22 18,29" fill="#c2410c" stroke="#9a3412" stroke-width="1.3" stroke-linejoin="round"/>
+        <path d="M12 8.5h9l-2.2-1.8M24 11.5h-9l2.2 1.8" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>`,
     routeros: `
       <svg viewBox="0 0 60 44" width="52" height="38" fill="none">
-        <defs>
-          <linearGradient id="rosSide" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stop-color="#1e293b"/>
-            <stop offset="50%" stop-color="#334155"/>
-            <stop offset="100%" stop-color="#0f172a"/>
-          </linearGradient>
-          <linearGradient id="rosTop" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#475569"/>
-            <stop offset="100%" stop-color="#1e293b"/>
-          </linearGradient>
-        </defs>
-        <path d="M6 16 V30 C6 36.6 15.8 41 30 41 C44.2 41 54 36.6 54 30 V16 Z" fill="url(#rosSide)" stroke="#94a3b8" stroke-width="1.4"/>
-        <ellipse cx="30" cy="16" rx="24" ry="10.5" fill="url(#rosTop)" stroke="#cbd5e1" stroke-width="1.4"/>
-        <path d="M16 11.5 L26 14.8 M26 14.8 L22.2 15.3 M26 14.8 L24.5 12" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M44 20.5 L34 17.2 M34 17.2 L37.8 16.7 M34 17.2 L35.5 20" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M33.5 14.2 L43.5 10.8 M43.5 10.8 L39.5 10.5 M43.5 10.8 L41.8 13.6" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-        <path d="M26.5 17.8 L16.5 21.2 M16.5 21.2 L20.5 21.5 M16.5 21.2 L18.2 18.4" stroke="#f8fafc" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M6 16 V30 C6 36.6 15.8 41 30 41 C44.2 41 54 36.6 54 30 V16 Z" fill="#1e3a5f" stroke="#0f172a" stroke-width="1.3"/>
+        <ellipse cx="30" cy="16" rx="24" ry="10.5" fill="#2563eb" stroke="#1d4ed8" stroke-width="1.3"/>
+        <path d="M16 11.5 L26 14.8 M26 14.8 L22.2 15.3 M26 14.8 L24.5 12" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M44 20.5 L34 17.2 M34 17.2 L37.8 16.7 M34 17.2 L35.5 20" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M33.5 14.2 L43.5 10.8 M43.5 10.8 L39.5 10.5 M43.5 10.8 L41.8 13.6" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M26.5 17.8 L16.5 21.2 M16.5 21.2 L20.5 21.5 M16.5 21.2 L18.2 18.4" stroke="#ffffff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>`,
     lan_mgmt: `
       <svg viewBox="0 0 36 34" width="32" height="30" fill="none">
-        <polygon points="18,3 29,7.5 18,12 7,7.5" fill="#065f46" stroke="#10b981" stroke-width="1.2" stroke-linejoin="round"/>
-        <polygon points="7,7.5 18,12 18,31 7,26.5" fill="#064e3b" stroke="#10b981" stroke-width="1.2" stroke-linejoin="round"/>
-        <polygon points="18,12 29,7.5 29,26.5 18,31" fill="#022c22" stroke="#10b981" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M9.5 13 L15.5 15.5 M9.5 17 L15.5 19.5 M9.5 21 L15.5 23.5" stroke="#6ee7b7" stroke-width="1.3" stroke-linecap="round"/>
-        <circle cx="11" cy="25.5" r="1" fill="#34d399"/>
+        <polygon points="18,3 29,7.5 18,12 7,7.5" fill="#4ade80" stroke="#15803d" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="7,7.5 18,12 18,31 7,26.5" fill="#16a34a" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="18,12 29,7.5 29,26.5 18,31" fill="#15803d" stroke="#14532d" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M9.5 13 L15.5 15.5 M9.5 17 L15.5 19.5 M9.5 21 L15.5 23.5" stroke="#dcfce7" stroke-width="1.3" stroke-linecap="round"/>
+        <circle cx="11" cy="25.5" r="1.1" fill="#ffffff"/>
       </svg>`,
     lan_home: `
       <svg viewBox="0 0 38 34" width="34" height="30" fill="none">
-        <polygon points="8,8 26,5 26,20 8,23" fill="#0e4f66" stroke="#00e5ff" stroke-width="1.3" stroke-linejoin="round"/>
-        <polygon points="10.5,10 23.5,7.8 23.5,18 10.5,20.2" fill="#00e5ff" fill-opacity="0.24"/>
-        <path d="M17 21.5 V26 M11 27.5 L23 25.5" stroke="#67e8f9" stroke-width="1.5" stroke-linecap="round"/>
-        <path d="M27.5 11.5 C30 12.5 31 15 30 17.5 M30.5 9.5 C34 11 35.5 15 34 19" stroke="#00e5ff" stroke-width="1.4" stroke-linecap="round"/>
+        <polygon points="8,8 26,5 26,20 8,23" fill="#0891b2" stroke="#164e63" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="10.5,10 23.5,7.8 23.5,18 10.5,20.2" fill="#cffafe"/>
+        <path d="M17 21.5 V26 M11 27.5 L23 25.5" stroke="#0e7490" stroke-width="1.7" stroke-linecap="round"/>
+        <path d="M28 11.5 C30.5 12.5 31.5 15 30.5 17.5 M31 9.5 C34.5 11 36 15 34.5 19" stroke="#0891b2" stroke-width="1.6" stroke-linecap="round"/>
       </svg>`,
     lan_guest: `
       <svg viewBox="0 0 38 34" width="34" height="30" fill="none">
-        <rect x="10" y="6" width="18" height="12" rx="1.5" fill="#1e293b" stroke="#a3e635" stroke-width="1.3"/>
-        <circle cx="19" cy="10.5" r="2" fill="#bef264"/>
-        <path d="M15.2 15.8 C15.2 14 22.8 14 22.8 15.8" stroke="#bef264" stroke-width="1.3" stroke-linecap="round"/>
-        <polygon points="10,18 28,18 33,26 5,26" fill="#1a2e05" stroke="#a3e635" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M14 22 H24" stroke="#84cc16" stroke-width="1.3" stroke-linecap="round"/>
+        <rect x="10" y="6" width="18" height="12" rx="1.5" fill="#ca8a04" stroke="#854d0e" stroke-width="1.2"/>
+        <circle cx="19" cy="10.5" r="2" fill="#fef9c3"/>
+        <path d="M15.2 15.8 C15.2 14 22.8 14 22.8 15.8" stroke="#fef9c3" stroke-width="1.4" stroke-linecap="round"/>
+        <polygon points="10,18 28,18 33,26 5,26" fill="#eab308" stroke="#854d0e" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M14 22 H24" stroke="#fefce8" stroke-width="1.4" stroke-linecap="round"/>
       </svg>`,
     lan_iot: `
       <svg viewBox="0 0 36 34" width="32" height="30" fill="none">
-        <polygon points="18,19 27,23 18,27 9,23" fill="#3b0764" stroke="#a855f7" stroke-width="1.2" stroke-linejoin="round"/>
-        <polygon points="9,23 18,27 18,31 9,27" fill="#2e1065" stroke="#a855f7" stroke-width="1.2" stroke-linejoin="round"/>
-        <polygon points="18,27 27,23 27,27 18,31" fill="#1e1b4b" stroke="#a855f7" stroke-width="1.2" stroke-linejoin="round"/>
-        <path d="M18 23 V9" stroke="#e9d5ff" stroke-width="1.6" stroke-linecap="round"/>
-        <circle cx="18" cy="8.5" r="2" fill="#c084fc"/>
-        <path d="M13.5 5.5 C11 7.5 11 10.5 13.5 12.5 M22.5 5.5 C25 7.5 25 10.5 22.5 12.5" stroke="#a855f7" stroke-width="1.4" stroke-linecap="round"/>
-        <path d="M10.5 3 C6.8 6.2 6.8 11.8 10.5 15 M25.5 3 C29.2 6.2 29.2 11.8 25.5 15" stroke="#9333ea" stroke-width="1.3" stroke-linecap="round"/>
+        <polygon points="18,19 27,23 18,27 9,23" fill="#c084fc" stroke="#6b21a8" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="9,23 18,27 18,31 9,27" fill="#9333ea" stroke="#581c87" stroke-width="1.2" stroke-linejoin="round"/>
+        <polygon points="18,27 27,23 27,27 18,31" fill="#7e22ce" stroke="#581c87" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M18 23 V9" stroke="#581c87" stroke-width="1.8" stroke-linecap="round"/>
+        <circle cx="18" cy="8.5" r="2.1" fill="#9333ea"/>
+        <path d="M13.5 5.5 C11 7.5 11 10.5 13.5 12.5 M22.5 5.5 C25 7.5 25 10.5 22.5 12.5" stroke="#9333ea" stroke-width="1.5" stroke-linecap="round"/>
+        <path d="M10.5 3 C6.8 6.2 6.8 11.8 10.5 15 M25.5 3 C29.2 6.2 29.2 11.8 25.5 15" stroke="#a855f7" stroke-width="1.4" stroke-linecap="round"/>
       </svg>`,
     lan_wg: `
       <svg viewBox="0 0 36 34" width="32" height="30" fill="none">
-        <path d="M18 3 L30 7.5 V16 C30 23.2 24.8 28.6 18 31 C11.2 28.6 6 23.2 6 16 V7.5 Z" fill="#500724" stroke="#ec4899" stroke-width="1.3" stroke-linejoin="round"/>
-        <path d="M18 3 L30 7.5 V16 C30 23.2 24.8 28.6 18 31 Z" fill="rgba(0,0,0,0.28)"/>
-        <rect x="13.5" y="15" width="9" height="7" rx="1.4" fill="#be185d" stroke="#fbcfe8" stroke-width="1.2"/>
-        <path d="M15.3 15 V12.5 C15.3 11 20.7 11 20.7 12.5 V15" stroke="#fbcfe8" stroke-width="1.4" stroke-linecap="round"/>
-        <circle cx="18" cy="18.5" r="1" fill="#fdf2f8"/>
+        <path d="M18 3 L30 7.5 V16 C30 23.2 24.8 28.6 18 31 C11.2 28.6 6 23.2 6 16 V7.5 Z" fill="#be123c" stroke="#881337" stroke-width="1.2" stroke-linejoin="round"/>
+        <path d="M18 3 L30 7.5 V16 C30 23.2 24.8 28.6 18 31 Z" fill="#9f1239"/>
+        <rect x="13.5" y="15" width="9" height="7" rx="1.4" fill="#ffffff" stroke="#881337" stroke-width="1.1"/>
+        <path d="M15.3 15 V12.5 C15.3 11 20.7 11 20.7 12.5 V15" stroke="#ffffff" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="18" cy="18.5" r="1.1" fill="#9f1239"/>
       </svg>`
   };
 
@@ -564,8 +560,8 @@
       interval: 1000
     },
     rates: {},
-    lanRxIsp: {}, // 哪个 ISP 下发给该网段
-    ispTxLan: { unicom: {}, telecom: {}, mihomo: {} }, // 哪个网段通过该出口上传
+    lanRxIsp: {},
+    ispTxLan: { unicom: {}, telecom: {}, mihomo: {} },
     history: {},
     flows: [],
     wanIps: { unicom: '', telecom: '' },
@@ -581,29 +577,26 @@
 
   function getIsps() {
     return [
-      { id: 'ex_unicom',  x: 0.28, title: formatIspName(state.config.ifUnicom || 'China Unicom'),   color: AREA_COLORS.unicom,  iconBg: '#ffffff', iconBd: 'rgba(255, 255, 255, 0.9)' },
-      { id: 'ex_telecom', x: 0.72, title: formatIspName(state.config.ifTelecom || 'China Telecom'), color: AREA_COLORS.telecom, iconBg: '#0068d6', iconBd: 'rgba(59, 130, 246, 0.7)' }
+      { id: 'ex_unicom',  x: 0.30, title: formatIspName(state.config.ifUnicom || 'China Unicom'),   color: AREA_COLORS.unicom,  iconBg: '#ffffff', iconBd: '#e2e8f0' },
+      { id: 'ex_telecom', x: 0.70, title: formatIspName(state.config.ifTelecom || 'China Telecom'), color: AREA_COLORS.telecom, iconBg: '#0068d6', iconBd: '#1d4ed8' }
     ];
   }
 
   function getMihomoNode() {
-    return { id: 'ex_mihomo', title: 'Mihomo', color: AREA_COLORS.mihomo, iconBg: 'rgba(249, 115, 22, 0.14)', iconBd: 'rgba(249, 115, 22, 0.42)' };
+    return { id: 'ex_mihomo', title: 'Mihomo', color: AREA_COLORS.mihomo, iconBg: '#fff7ed', iconBd: '#fed7aa' };
   }
 
-  function resetMaps() {
-    LANS.forEach(l => {
-      state.lanRxIsp[l.id] = { unicom: 0, telecom: 0, mihomo: 0 };
-      state.ispTxLan.unicom[l.id] = 0;
-      state.ispTxLan.telecom[l.id] = 0;
-      state.ispTxLan.mihomo[l.id] = 0;
-    });
-  }
+  LANS.forEach(l => {
+    state.lanRxIsp[l.id] = { unicom: 0, telecom: 0, mihomo: 0 };
+    state.ispTxLan.unicom[l.id] = 0;
+    state.ispTxLan.telecom[l.id] = 0;
+    state.ispTxLan.mihomo[l.id] = 0;
+  });
 
   [...LANS, ...getIsps(), getMihomoNode()].forEach(n => {
     state.rates[n.id] = { rx: 0, tx: 0 };
     state.history[n.id] = Array(45).fill(0);
   });
-  resetMaps();
 
   const stage = document.getElementById('stage');
   const canvas = document.getElementById('flowCanvas');
@@ -617,17 +610,10 @@
     el.id = `card_${n.id}`;
     el.innerHTML = `
       <svg class="cloud-svg" viewBox="0 0 320 162" preserveAspectRatio="none">
-        <defs>
-          <linearGradient id="cg_${n.id}" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#14233b" stop-opacity="0.96"/>
-            <stop offset="100%" stop-color="#09111f" stop-opacity="0.96"/>
-          </linearGradient>
-        </defs>
         <path d="M44 140 C10 128 10 82 38 66 C36 26 82 16 114 34 C132 6 188 6 206 34 C238 16 284 26 282 66 C310 82 310 128 276 140 C240 154 200 152 160 148 C120 152 80 154 44 140 Z"
-              fill="url(#cg_${n.id})"
+              fill="#ffffff"
               stroke="${n.color}"
-              stroke-opacity="0.72"
-              stroke-width="2" />
+              stroke-width="2.2" />
       </svg>
       <div class="cloud-inner">
         <div class="egress-top">
@@ -653,7 +639,8 @@
     const el = document.createElement('div');
     el.className = 'card egress-card';
     el.id = `card_${n.id}`;
-    el.style.borderColor = n.color + '66';
+    el.style.borderColor = n.color;
+    el.style.borderWidth = '1.5px';
     el.innerHTML = `
       <div class="egress-top" style="margin-bottom:8px;">
         <div class="egress-name">
@@ -667,7 +654,7 @@
         <span class="big c-up" id="tx_${n.id}">↑ 0 bps</span>
       </div>
       <div class="bar-bg" style="margin-bottom:7px;"><div class="bar-fill" id="bar_${n.id}" style="background:${n.color};"></div></div>
-      <canvas class="spark" id="sp_${n.id}" width="240" height="24"></canvas>
+      <canvas class="spark" id="sp_${n.id}" width="220" height="24"></canvas>
     `;
     el.addEventListener('click', () => openDrawer('mihomo'));
     return el;
@@ -703,7 +690,7 @@
       const el = document.createElement('div');
       el.className = 'card lan-card';
       el.id = `card_${n.id}`;
-      el.style.borderColor = n.color + '44';
+      el.style.borderTopColor = n.color;
       el.innerHTML = `
         <div class="lan-hero">
           ${ICONS[n.id]}
@@ -746,9 +733,9 @@
     const midY = top + 0.52 * usableH;
     const lanY = top + 0.85 * usableH;
 
-    const ispW = Math.min(330, Math.max(280, Math.floor(usableW * 0.32)));
-    const rosW = Math.min(230, Math.floor(usableW * 0.24));
-    const mhW  = Math.min(265, Math.floor(usableW * 0.27));
+    const ispW = Math.min(325, Math.max(270, Math.floor(usableW * 0.30)));
+    const rosW = Math.min(215, Math.floor(usableW * 0.21));
+    const mhW  = Math.min(250, Math.floor(usableW * 0.24));
     const lanW = Math.min(185, Math.floor((usableW - 48) / 5));
 
     getIsps().forEach(n => {
@@ -757,17 +744,18 @@
       el.style.width = ispW + 'px';
       el.style.left = x + 'px';
       el.style.top = ispY + 'px';
-      posMap[n.id] = { x, y: ispY, w: ispW, h: el.offsetHeight || 162, bottomPad: 14 };
+      posMap[n.id] = { x, y: ispY, w: ispW, h: el.offsetHeight || 158, bottomPad: 14 };
     });
 
-    const rosX = padX + 0.36 * usableW;
+    // RouterOS 彻底居中对称，Mihomo 位于右侧旁路位置
+    const rosX = padX + 0.50 * usableW;
     const rosEl = document.getElementById('card_ros');
     rosEl.style.width = rosW + 'px';
     rosEl.style.left = rosX + 'px';
     rosEl.style.top = midY + 'px';
     posMap.ros = { x: rosX, y: midY, w: rosW, h: rosEl.offsetHeight || 122, bottomPad: 0 };
 
-    const mhX = padX + 0.76 * usableW;
+    const mhX = padX + 0.83 * usableW;
     const mhEl = document.getElementById('card_ex_mihomo');
     mhEl.style.width = mhW + 'px';
     mhEl.style.left = mhX + 'px';
@@ -804,7 +792,6 @@
     return num;
   }
 
-  const pulses = [];
   function cubicPoint(p0, p1, p2, p3, t) {
     const mt = 1 - t;
     return {
@@ -833,71 +820,96 @@
     return [{ x: x0, y: y0 }, { x: x0 + dx, y: y0 }, { x: x3 - dx, y: y3 }, { x: x3, y: y3 }];
   }
 
-  // 按加权字典随机挑选来源区域颜色
-  function pickWeightedColor(entries, fallback) {
-    let sum = 0;
-    entries.forEach(([, v]) => { if (v > 0) sum += v; });
-    if (sum <= 0) return fallback;
-    let r = Math.random() * sum;
-    for (const [color, v] of entries) {
-      if (v <= 0) continue;
-      if (r < v) return color;
-      r -= v;
-    }
-    return fallback;
+  // 计算多个来源颜色的归一化占比（过滤小于 5% 的噪点）
+  function normalizeSegments(entries, fallbackColor) {
+    const valid = entries.filter(([, v]) => v > 0);
+    const sum = valid.reduce((a, [, v]) => a + v, 0);
+    if (sum <= 0) return [[fallbackColor, 1]];
+    const major = valid.filter(([, v]) => v / sum >= 0.05).sort((a, b) => b[1] - a[1]).slice(0, 4);
+    const majorSum = major.reduce((a, [, v]) => a + v, 0) || sum;
+    return major.map(([c, v]) => [c, v / majorSum]);
   }
 
-  // 下行进入某个 LAN 的粒子颜色：来自哪个 ISP/Mihomo 就用哪个出口的颜色
-  function pickLanRxColor(lanId) {
+  function getLanRxSegments(lanId) {
     const d = state.lanRxIsp[lanId];
     const has = d && (d.unicom + d.telecom + d.mihomo) > 0;
     if (has) {
-      return pickWeightedColor([
+      return normalizeSegments([
         [AREA_COLORS.unicom, d.unicom],
         [AREA_COLORS.telecom, d.telecom],
         [AREA_COLORS.mihomo, d.mihomo]
       ], AREA_COLORS.unicom);
     }
-    return pickWeightedColor([
+    return normalizeSegments([
       [AREA_COLORS.unicom, state.rates.ex_unicom.rx],
       [AREA_COLORS.telecom, state.rates.ex_telecom.rx],
       [AREA_COLORS.mihomo, state.rates.ex_mihomo.rx]
     ], AREA_COLORS.unicom);
   }
 
-  // 上行进入某个 ISP/Mihomo 的粒子颜色：来自哪个 LAN 就用哪个 LAN 的颜色
-  function pickIspTxColor(ispKey, fallbackColor) {
+  function getIspTxSegments(ispKey, fallbackColor) {
     const map = state.ispTxLan[ispKey];
     const entries = LANS.map(l => [l.color, (map && map[l.id]) || 0]);
-    const has = entries.some(([, v]) => v > 0);
-    if (has) return pickWeightedColor(entries, fallbackColor);
-    const lanFallback = LANS.map(l => [l.color, state.rates[l.id].tx]);
-    return pickWeightedColor(lanFallback, fallbackColor);
+    if (entries.some(([, v]) => v > 0)) return normalizeSegments(entries, fallbackColor);
+    const fallbackEntries = LANS.map(l => [l.color, state.rates[l.id].tx]);
+    return normalizeSegments(fallbackEntries, fallbackColor);
   }
 
-  // 统一中性半透明导轨，让多彩流光脉冲清晰突出而不显杂乱
-  function drawRail(curve, bps, thickScale = 1) {
+  // 用“多色分段流动虚线”代替杂乱粒子（颜色严格对应来源区域）
+  const flowPhases = {};
+  function drawFlowLine(key, curve, bps, dir, segments, dt, thickScale = 1) {
     const mbps = bps / 1e6;
+    const isIdle = bps < 1000;
+
+    // 1. 浅灰底轨
     ctx.save();
     ctx.beginPath();
     ctx.moveTo(curve[0].x, curve[0].y);
     ctx.bezierCurveTo(curve[1].x, curve[1].y, curve[2].x, curve[2].y, curve[3].x, curve[3].y);
-    if (mbps < 0.002) {
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1.1;
-      ctx.setLineDash([5, 6]);
+    if (isIdle) {
+      ctx.strokeStyle = '#cbd5e1';
+      ctx.lineWidth = 1.2;
+      ctx.setLineDash([4, 5]);
       ctx.stroke();
-    } else {
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.lineWidth = Math.min(6.5 * thickScale, (1.8 + Math.log10(1 + mbps) * 2.1) * thickScale);
-      ctx.stroke();
+      ctx.restore();
+      return;
     }
-    ctx.restore();
-  }
 
-  function drawRailArrow(curve, dir, bps, color) {
-    if (bps < 1000) return;
-    const tPos = dir === 1 ? 0.86 : 0.14;
+    const lineW = Math.min(5.2 * thickScale, (2.2 + Math.log10(1 + mbps) * 1.4) * thickScale);
+    ctx.strokeStyle = '#e2e8f0';
+    ctx.lineWidth = lineW + 1.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.restore();
+
+    // 2. 推进该轨道流动相位
+    const speed = Math.min(170, 26 + Math.log10(1 + mbps) * 48);
+    flowPhases[key] = ((flowPhases[key] || 0) + speed * dt) % 100000;
+    const phase = flowPhases[key];
+
+    // 3. 按来源比例绘制纯色流动虚线段（每周期 38px：26px 实色流段 + 12px 间隔）
+    const PERIOD = 38;
+    const LIT = 26;
+    let acc = 0;
+
+    segments.forEach(([color, ratio]) => {
+      const segLen = Math.max(3, LIT * ratio);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(curve[0].x, curve[0].y);
+      ctx.bezierCurveTo(curve[1].x, curve[1].y, curve[2].x, curve[2].y, curve[3].x, curve[3].y);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = lineW;
+      ctx.lineCap = 'round';
+      ctx.setLineDash([segLen, PERIOD - segLen]);
+      ctx.lineDashOffset = dir === 1 ? -(phase + acc) : (phase - acc);
+      ctx.stroke();
+      ctx.restore();
+      acc += segLen;
+    });
+
+    // 4. 末端方向小箭头
+    const tPos = dir === 1 ? 0.87 : 0.13;
     const tPre = Math.max(0, Math.min(1, tPos - dir * 0.03));
     const p1 = cubicPoint(...curve, tPre);
     const p2 = cubicPoint(...curve, tPos);
@@ -907,30 +919,33 @@
     ctx.translate(p2.x, p2.y);
     ctx.rotate(angle);
     ctx.beginPath();
-    ctx.moveTo(4.5, 0);
+    ctx.moveTo(5, 0);
     ctx.lineTo(-3.5, -3.5);
     ctx.lineTo(-1.5, 0);
     ctx.lineTo(-3.5, 3.5);
     ctx.closePath();
-    ctx.fillStyle = color;
+    ctx.fillStyle = segments[0][0];
     ctx.fill();
     ctx.restore();
   }
 
   function drawRatePill(x, y, rx, tx, color) {
-    const totalMbps = (rx + tx) / 1e6;
+    const active = (rx + tx) >= 1000;
     const text = `↓ ${fmtBps(rx)}   ↑ ${fmtBps(tx)}`;
     ctx.save();
     ctx.font = '600 11px -apple-system, BlinkMacSystemFont, sans-serif';
     const tw = ctx.measureText(text).width + 16;
-    ctx.fillStyle = 'rgba(7, 11, 18, 0.94)';
-    ctx.strokeStyle = totalMbps >= 0.002 ? (color + '77') : 'rgba(148,163,184,0.22)';
-    ctx.lineWidth = 1;
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+    ctx.strokeStyle = active ? color : '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    ctx.shadowColor = 'rgba(15, 23, 42, 0.08)';
+    ctx.shadowBlur = 8;
     ctx.beginPath();
     ctx.roundRect(x - tw / 2, y - 11, tw, 22, 11);
     ctx.fill();
+    ctx.shadowBlur = 0;
     ctx.stroke();
-    ctx.fillStyle = totalMbps >= 0.002 ? '#f1f5f9' : '#64748b';
+    ctx.fillStyle = active ? '#0f172a' : '#64748b';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(text, x, y + 0.5);
@@ -946,7 +961,7 @@
     const LANE_OFFSET = 5.5;
     const pendingPills = [];
 
-    // 1. ISP 云朵 <-> RouterOS（↓ RX 用 ISP 自身颜色，↑ TX 用源网段颜色）
+    // 1. ISP 云朵 <-> RouterOS
     getIsps().forEach(n => {
       const ispKey = n.id === 'ex_unicom' ? 'unicom' : 'telecom';
       const r = state.rates[n.id];
@@ -954,100 +969,36 @@
       const txCurve = getVerticalCurve(n.id, 'ros', +LANE_OFFSET);
       const midCurve = getVerticalCurve(n.id, 'ros', 0);
 
-      drawRail(rxCurve, r.rx, 1.1);
-      drawRail(txCurve, r.tx, 1.1);
-      drawRailArrow(rxCurve, 1, r.rx, n.color);
-      drawRailArrow(txCurve, -1, r.tx, '#cbd5e1');
-
-      const rxMbps = r.rx / 1e6, txMbps = r.tx / 1e6;
-      if (r.rx > 3000 && Math.random() < Math.min(18, 1.4 + Math.log10(1 + rxMbps) * 7) * dt) {
-        pulses.push({ curve: rxCurve, t: 0, dir: 1, speed: Math.min(1.45, 0.35 + Math.log10(1 + rxMbps) * 0.36), color: n.color, width: Math.min(3.8, 2.0 + rxMbps / 80), len: 0.09 });
-      }
-      if (r.tx > 3000 && Math.random() < Math.min(16, 1.2 + Math.log10(1 + txMbps) * 6.5) * dt) {
-        pulses.push({ curve: txCurve, t: 1, dir: -1, speed: Math.min(1.35, 0.32 + Math.log10(1 + txMbps) * 0.34), color: pickIspTxColor(ispKey, n.color), width: Math.min(3.5, 1.9 + txMbps / 70), len: 0.09 });
-      }
+      drawFlowLine(`${n.id}_rx`, rxCurve, r.rx, 1, [[n.color, 1]], dt, 1.05);
+      drawFlowLine(`${n.id}_tx`, txCurve, r.tx, -1, getIspTxSegments(ispKey, n.color), dt, 1.05);
 
       const mid = cubicPoint(...midCurve, 0.48);
       pendingPills.push({ x: mid.x, y: mid.y, rx: r.rx, tx: r.tx, color: n.color });
     });
 
-    // 2. RouterOS ⇄ Mihomo（上轨 → ↑ TX 用源网段颜色；下轨 ← ↓ RX 用 Mihomo 橙色）
+    // 2. RouterOS ⇄ Mihomo 横向旁路桥
     {
       const r = state.rates.ex_mihomo;
       const txCurve = getHorizontalCurve('ros', 'ex_mihomo', -6.5);
       const rxCurve = getHorizontalCurve('ros', 'ex_mihomo', +6.5);
       const midCurve = getHorizontalCurve('ros', 'ex_mihomo', 0);
 
-      drawRail(txCurve, r.tx, 1.0);
-      drawRail(rxCurve, r.rx, 1.0);
-      drawRailArrow(txCurve, 1, r.tx, '#cbd5e1');
-      drawRailArrow(rxCurve, -1, r.rx, AREA_COLORS.mihomo);
-
-      const rxMbps = r.rx / 1e6, txMbps = r.tx / 1e6;
-      if (r.tx > 3000 && Math.random() < Math.min(16, 1.2 + Math.log10(1 + txMbps) * 6.5) * dt) {
-        pulses.push({ curve: txCurve, t: 0, dir: 1, speed: Math.min(1.5, 0.40 + Math.log10(1 + txMbps) * 0.35), color: pickIspTxColor('mihomo', AREA_COLORS.mihomo), width: 2.8, len: 0.11 });
-      }
-      if (r.rx > 3000 && Math.random() < Math.min(18, 1.4 + Math.log10(1 + rxMbps) * 7) * dt) {
-        pulses.push({ curve: rxCurve, t: 1, dir: -1, speed: Math.min(1.6, 0.42 + Math.log10(1 + rxMbps) * 0.36), color: AREA_COLORS.mihomo, width: 3.0, len: 0.11 });
-      }
+      drawFlowLine('mh_tx', txCurve, r.tx, 1, getIspTxSegments('mihomo', AREA_COLORS.mihomo), dt, 1.0);
+      drawFlowLine('mh_rx', rxCurve, r.rx, -1, [[AREA_COLORS.mihomo, 1]], dt, 1.0);
 
       const mid = cubicPoint(...midCurve, 0.5);
       pendingPills.push({ x: mid.x, y: mid.y - 26, rx: r.rx, tx: r.tx, color: AREA_COLORS.mihomo });
     }
 
-    // 3. RouterOS <-> 5 个 LAN 网段（↓ RX 用来源 ISP/Mihomo 颜色，↑ TX 用该 LAN 自身颜色）
+    // 3. RouterOS <-> 5 个 LAN 网段
     LANS.forEach(n => {
       const r = state.rates[n.id];
       const rxCurve = getVerticalCurve('ros', n.id, -LANE_OFFSET);
       const txCurve = getVerticalCurve('ros', n.id, +LANE_OFFSET);
 
-      drawRail(rxCurve, r.rx, 0.9);
-      drawRail(txCurve, r.tx, 0.9);
-      drawRailArrow(rxCurve, 1, r.rx, '#cbd5e1');
-      drawRailArrow(txCurve, -1, r.tx, n.color);
-
-      const rxMbps = r.rx / 1e6, txMbps = r.tx / 1e6;
-      if (r.rx > 3000 && Math.random() < Math.min(18, 1.4 + Math.log10(1 + rxMbps) * 7) * dt) {
-        pulses.push({ curve: rxCurve, t: 0, dir: 1, speed: Math.min(1.45, 0.35 + Math.log10(1 + rxMbps) * 0.36), color: pickLanRxColor(n.id), width: 2.8, len: 0.09 });
-      }
-      if (r.tx > 3000 && Math.random() < Math.min(16, 1.2 + Math.log10(1 + txMbps) * 6.5) * dt) {
-        pulses.push({ curve: txCurve, t: 1, dir: -1, speed: Math.min(1.35, 0.32 + Math.log10(1 + txMbps) * 0.34), color: n.color, width: 2.8, len: 0.09 });
-      }
+      drawFlowLine(`${n.id}_rx`, rxCurve, r.rx, 1, getLanRxSegments(n.id), dt, 0.95);
+      drawFlowLine(`${n.id}_tx`, txCurve, r.tx, -1, [[n.color, 1]], dt, 0.95);
     });
-
-    for (let i = pulses.length - 1; i >= 0; i--) {
-      const pt = pulses[i];
-      pt.t += pt.dir * pt.speed * dt;
-      if (pt.t < 0 || pt.t > 1) {
-        pulses.splice(i, 1);
-        continue;
-      }
-
-      const tHead = pt.t;
-      const tTail = Math.max(0, Math.min(1, pt.t - pt.dir * pt.len));
-      const pHead = cubicPoint(...pt.curve, tHead);
-      const pMid  = cubicPoint(...pt.curve, (tHead + tTail) / 2);
-      const pTail = cubicPoint(...pt.curve, tTail);
-
-      if (Math.hypot(pHead.x - pTail.x, pHead.y - pTail.y) < 1) continue;
-
-      ctx.save();
-      const grad = ctx.createLinearGradient(pTail.x, pTail.y, pHead.x, pHead.y);
-      grad.addColorStop(0, 'rgba(0,0,0,0)');
-      grad.addColorStop(0.7, pt.color);
-      grad.addColorStop(1, '#ffffff');
-
-      ctx.strokeStyle = grad;
-      ctx.lineWidth = pt.width;
-      ctx.lineCap = 'round';
-      ctx.shadowColor = pt.color;
-      ctx.shadowBlur = 10;
-      ctx.beginPath();
-      ctx.moveTo(pTail.x, pTail.y);
-      ctx.quadraticCurveTo(pMid.x, pMid.y, pHead.x, pHead.y);
-      ctx.stroke();
-      ctx.restore();
-    }
 
     pendingPills.forEach(p => drawRatePill(p.x, p.y, p.rx, p.tx, p.color));
 
@@ -1088,8 +1039,7 @@
 
     document.getElementById('rosRx').textContent = fmtBps(state.rosTotal.rx);
     document.getElementById('rosTx').textContent = fmtBps(state.rosTotal.tx);
-    document.getElementById('sumDown').textContent = fmtBps(state.rosTotal.rx);
-    document.getElementById('sumUp').textContent = fmtBps(state.rosTotal.tx);
+    document.getElementById('hdrFlows').textContent = String(state.flows.length);
     const m = state.rates.ex_mihomo;
     document.getElementById('sumProxy').textContent = fmtBps(m.rx + m.tx);
 
